@@ -29,7 +29,7 @@ struct BlendView: View {
                                fill: current == i || revealed ? Palette.sage : Palette.card)
                 }
             }
-            .contentShape(Rectangle())
+            .contentShape(Rectangle().inset(by: -36))
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged {
@@ -134,10 +134,10 @@ struct BuildView: View {
                     }
                 }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84 * k), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96 * k), spacing: 0)], spacing: 0) {
                 ForEach(tray.indices, id: \.self) { i in
                     Button { place(i) } label: {
-                        LetterTile(text: tray[i], size: 84 * k, fill: hint(i) ? Palette.sky : Palette.card)
+                        LetterTile(text: tray[i], size: 84 * k, fill: hint(i) ? Palette.sky : Palette.card).easyToTap(6)
                     }
                     .buttonStyle(QuietPress())
                     .opacity(used.contains(i) || complete ? 0 : 1)
@@ -228,12 +228,13 @@ struct MatchView: View {
             }
             .buttonStyle(QuietPress())
             .accessibilityIdentifier("Word")
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 ForEach(options, id: \.self) { option in
                     Button { choose(option) } label: {
                         PictureCard(picture: option.picture, size: card,
                                     fill: found && option == word ? Palette.sage : Palette.card,
                                     faded: tried.contains(option) || (found && option != word))
+                            .easyToTap(8)
                     }
                     .buttonStyle(QuietPress())
                     .disabled(found || tried.contains(option))

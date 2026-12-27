@@ -22,6 +22,25 @@ enum Line: String, CaseIterable {
     case full = "Your meadow is full. Tap any plant to read its story again."
     case visitor = "Someone has come to live in your meadow."
     case welcome = "Welcome to your meadow. Tap the seed to begin."
+    case welcomeRobin = "Welcome to your meadow. Tap the robin to play a listening game."
+    case whichStarts = "Which one starts with."
+    case startsWith = "starts with."
+    case whichRhymes = "Which one rhymes with."
+    case rhymes = "They rhyme. They sound the same at the end."
+    case slowly = "I'll say a word very slowly."
+    case whichOne = "Which one is it?"
+    case drum = "Tap the drum for each part of the word."
+    case listened = "The robin liked listening with you."
+    case blossom = "Look, a new blossom on the tree."
+    case askName = "Ask a grown-up to write your name on the sign."
+    case nameSounds = "This sign is for your name. Listen to the sounds in it."
+    case buildName = "Now put your name on the sign. Which letter comes first?"
+    case yourName = "That's your name!"
+    case catchFish = "Catch the fish that says."
+    case waterLily = "Look, a water lily opened on your pond."
+    case hunt = "Read the word. Then find it in the grass."
+    case keep = "Choose one to keep in your meadow."
+    case place = "Where should it live? Tap a spot."
 }
 
 /// Everything the app says, from recordings made ahead of time by
@@ -36,6 +55,10 @@ final class Voice: NSObject, ObservableObject {
         /// "as in tap"
         case example(String)
         case pause(Double)
+        /// One beat of a longer word, like "but" in "butterfly".
+        case beat(String)
+        /// Runs when the voice gets this far, to point at what is being named.
+        case then(@MainActor () -> Void)
     }
 
     @Published private(set) var recordingSound: String?
@@ -76,6 +99,8 @@ final class Voice: NSObject, ObservableObject {
                 case .text(let text): await self.speak(text)
                 case .sound(let grapheme): await self.playSound(grapheme)
                 case .example(let grapheme): await self.speak(Self.example(for: grapheme))
+                case .beat(let beat): await self.speak("beat " + beat)
+                case .then(let act): act()
                 case .pause(let seconds): try? await Task.sleep(for: .seconds(seconds))
                 }
             }

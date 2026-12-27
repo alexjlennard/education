@@ -17,14 +17,21 @@ LINES=["This letter says.","These letters say.","Now you say it.","Trace the let
  "You read it. Then open the leaves.","Your plant is thirsty. Hold the watering can over it.","Look how much it grew!",
  "Choose a seed to plant.","The meadow is resting now. Come back tomorrow.",
  "Your meadow is full. Tap any plant to read its story again.","Someone has come to live in your meadow.",
- "Welcome to your meadow. Tap the seed to begin."]
+ "Welcome to your meadow. Tap the seed to begin.",
+ "Welcome to your meadow. Tap the robin to play a listening game.","Which one starts with.","starts with.","Which one rhymes with.",
+ "They rhyme. They sound the same at the end.","I'll say a word very slowly.","Which one is it?","Tap the drum for each part of the word.",
+ "The robin liked listening with you.","Look, a new blossom on the tree.","Ask a grown-up to write your name on the sign.",
+ "This sign is for your name. Listen to the sounds in it.","Now put your name on the sign. Which letter comes first?","That's your name!",
+ "Catch the fish that says.","Look, a water lily opened on your pond.","Read the word. Then find it in the grass.",
+ "Choose one to keep in your meadow.","Where should it live? Tap a spot."]
 # sound -> (phonemes to speak, how to cut the sound out of them)
 SOUNDS={"a":("æ","whole"),"e":("ɛ","whole"),"i":("ɪ","whole"),"o":("ɑ","whole"),"u":("ʌ","whole"),
  "m":("mmm","whole"),"n":("nnn","whole"),"ng":("ŋŋŋ","whole"),"l":("lː","whole"),
  "s":("sss","whole"),"f":("fff","whole"),"sh":("ʃʃʃ","whole"),"th":("θθθ","whole"),"z":("zː","whole"),"v":("vvv","whole"),
  "t":("hæt","burst"),"p":("ʌp","burst"),"k":("bæk","burst"),"ch":("mʌtʃ","burst"),"x":("ks","whole"),
  "h":("h","whole"),"b":("bə","start"),"d":("də","start"),"g":("ɡə","start"),"j":("dʒə","start"),
- "r":("ɹː","start"),"w":("wə","start"),"y":("jə","start"),"qu":("kwə","start")}
+ "r":("ɹː","start"),"w":("wə","start"),"y":("jə","start"),"qu":("kwə","start"),
+ "ee":("iː","whole")}
 
 def frames(a):
     h=RATE//100; level=[]; low=[]
@@ -55,6 +62,8 @@ def cut(a,how):
     return finish(a[first*h:(opens+12)*h],fall=.07)
 
 AT_END={"x","ng","ck","ff","ll","ss","zz"}
+# The beats of a word, as the listening games say them.
+PARTS={"rob":"ˈɹɑb","in":"ɪn","rab":"ˈɹæb","bit":"bɪt","hedge":"ˈhɛdʒ","hog":"hɑɡ","ig":"ˈɪɡ","loo":"luː","but":"ˈbʌt","ter":"tɚ","fly":"flaɪ","um":"ʌm","brel":"ˈbɹɛl","la":"lə","oc":"ˈɑk","to":"tə","pus":"pʊs"}
 def slug(t): return "v-"+re.sub(r"[^a-z]+","-",t.lower().replace("'","")).strip("-")
 def what_is_said():
     c=json.load(open("Meadow/Resources/curriculum.json")); plants=json.load(open("Meadow/Resources/plants.json"))
@@ -64,6 +73,8 @@ def what_is_said():
     said+=[l["visitor"] for l in c["lessons"]]
     said+=[("like the end of " if g["text"] in AT_END else "as in ")+g["example"] for g in c["graphemes"]]
     said+=[f"You grew {'an' if p['name'][0] in 'aeiou' else 'a'} {p['name']}." for p in plants]
+    games=json.load(open("Meadow/Resources/listening.json"))
+    said+=[b["word"] for b in games["beats"]]+["beat "+b for b in PARTS]+[w for f in games["first"] for w in f["words"]]+[w for r in games["rhymes"] for w in r]+games["slow"]
     out={}
     for t in said: out.setdefault("I" if t=="i" else t,None)
     return list(out)
@@ -71,7 +82,7 @@ def what_is_said():
 SPOKEN={"a":"ə","the":"ðə","to":"tuː","of":"ʌv","I":"aɪ","has":"hæz","was":"wʌz","he":"hiː","she":"ʃiː","we":"wiː","is":"ɪz","as":"æz","this":"ðɪs","us":"ʌs","am":"æm","pot":"pɑt","vet":"vɛt"}
 # Every take comes out a little differently. These sounded clearest on a take other than the first.
 TAKES={"I nap in a cap.":2,"Can I nap on Dad?":2,
- "I had a big quilt.":2,"A chick hops up to us.":2,"He can sing it in the bath.":2,"The king went to bed.":2,"tap":2,"pan":2,"kit":2,"sock":2,"I":2,"can":2,"had":2,"pats":2,"still":2,"like the end of fox":2,"Tap a tin.":3,"Mud on the rug!":3,"sit":3,"pig":3,"as in igloo":3,"owl":4,"/h":2}
+ "I had a big quilt.":2,"A chick hops up to us.":2,"He can sing it in the bath.":2,"The king went to bed.":2,"tap":2,"pan":2,"kit":2,"sock":2,"I":2,"can":2,"had":2,"pats":2,"still":2,"like the end of fox":2,"Tap a tin.":3,"Mud on the rug!":3,"sit":3,"pig":3,"as in igloo":3,"owl":4,"igloo":3,"/h":2}
 
 def speak(text,take=1):
     ask=urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=pcm_{RATE}",
@@ -79,7 +90,9 @@ def speak(text,take=1):
         {"xi-api-key":os.environ["ELEVENLABS_API_KEY"],"content-type":"application/json"})
     with urllib.request.urlopen(ask,timeout=90) as r: a=np.frombuffer(r.read(),"<i2")/32768
     return a*.6/np.abs(a).max()
-def script(t): return f"/{SPOKEN[t]}/" if t in SPOKEN else t if t[-1] in ".!?" else t+"."
+def script(t):
+    if t.startswith("beat "): return f"/{PARTS[t[5:]]}/"
+    return f"/{SPOKEN[t]}/" if t in SPOKEN else t if t[-1] in ".!?" else t+"."
 def trim(a):
     v,_,h=frames(a); on=np.where(v>-50)[0]
     return finish(a[max(0,on[0]-3)*h:(on[-1]+8)*h],.01,.06)

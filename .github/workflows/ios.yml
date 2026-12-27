@@ -25,6 +25,9 @@ jobs:
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/${{ matrix.device }}.xcresult --output-path build/shots/${{ matrix.device }}
+      - name: Show small screenshots in the log
+        if: always()
+        run: python3 tools/log_screenshots.py build/shots/${{ matrix.device }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

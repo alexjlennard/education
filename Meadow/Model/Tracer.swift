@@ -11,7 +11,7 @@ struct Tracer {
 
     static let height: CGFloat = 140
     /// How far a small finger may stray, where a letter is 100 wide.
-    private static let reach: CGFloat = 21
+    private static let reach: CGFloat = 28
 
     private static let letters: [String: [[[CGFloat]]]] = loadResource("strokes")
 
@@ -53,7 +53,7 @@ struct Tracer {
         guard let next = window.min(by: { distance(points[$0], p) < distance(points[$1], p) }),
               distance(points[next], p) < Self.reach else { return false }
         reached = next
-        guard distance(points[points.count - 1], p) < Self.reach * 0.7, reached >= points.count - 4 else { return false }
+        guard distance(points[points.count - 1], p) < Self.reach * 0.65, reached >= points.count - 4 else { return false }
         stroke += 1
         reached = 0
         last = nil

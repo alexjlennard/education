@@ -106,6 +106,10 @@ final class MeadowTests: XCTestCase {
                 said += page.text.split(separator: " ").map { $0.trimmingCharacters(in: .punctuationCharacters) }
             }
         }
+        let games = ListeningGames.shared
+        said += games.beats.flatMap { [$0.word] + $0.parts.map { "beat " + $0 } }
+        said += games.first.flatMap(\.words) + games.rhymes.flatMap { $0 } + games.slow
+        XCTAssertNotNil(Voice.recording(ofSound: "ee"))
         for grapheme in curriculum.graphemes {
             said.append(Voice.example(for: grapheme.text))
             XCTAssertNotNil(Voice.recording(ofSound: grapheme.sound), grapheme.sound)
@@ -147,5 +151,116 @@ final class MeadowTests: XCTestCase {
         XCTAssertEqual(progress.stagesDone(0), 2)
         XCTAssertEqual(progress.dailyVisits, 3)
         XCTAssertTrue(progress.softSounds)
+    }
+
+    // MARK: Listening games and the meadow
+
+    func testListeningGamesAreFair() {
+        var rng = SystemRandomNumberGenerator()
+        let games = ListeningGames.shared
+        for word in games.first.flatMap(\.words) + games.rhymes.flatMap({ $0 }) + games.slow + games.beats.map(\.word) {
+            XCTAssertNotNil(UIImage(named: "Art/\(ListeningGames.picture(for: word))"), word)
+        }
+        for item in games.first { for word in item.words { XCTAssertEqual(ListeningGames.firstSound(word), item.sound, word) } }
+        for visit in ListeningGames.visits.indices {
+            for _ in 0..<20 {
+                for case .choose(let kind, let prompt, let target, let options) in games.steps(for: visit, using: &rng) {
+                    XCTAssertTrue(options.contains(target))
+                    XCTAssertEqual(options.count, visit < 3 ? 2 : 3)
+                    XCTAssertEqual(Set(options.map(ListeningGames.firstSound)).count, options.count)
+                    guard kind == .rhyme else { continue }
+                    let family = games.rhymes.first { $0.contains(prompt) }!
+                    XCTAssertEqual(options.filter(family.contains), [target])
+                }
+            }
+        }
+    }
+
+    func testListeningComesBeforeBlending() {
+        var progress = ReadingProgress()
+        var order: [String] = []
+        while order.count < 40 {
+            if let visit = progress.nextListening(in: curriculum) {
+                progress.finishListening(visit, on: "day")
+                order.append("L")
+            } else if let visit = progress.nextVisit(in: curriculum) {
+                progress.finish(visit, on: "day")
+                order.append(visit.stage == .words ? "w" : "s")
+            }
+        }
+        XCTAssertEqual(order.prefix(14).joined(), "LLsLLwLsLwLsLw")
+        XCTAssertEqual(progress.listened, ListeningGames.visits.count)
+        progress = ReadingProgress()
+        progress.gentleStart = false
+        XCTAssertNil(progress.nextListening(in: curriculum))
+    }
+
+    func testNamesAreSplitIntoSounds() {
+        func sounds(_ name: String) -> [String?] { NameLetter.letters(in: name).map(\.sound) }
+        XCTAssertEqual(NameLetter.letters(in: "Molly").map(\.text), ["M", "o", "ll", "y"])
+        XCTAssertEqual(sounds("Molly"), ["m", "o", "l", "ee"])
+        XCTAssertEqual(sounds("Jane"), ["j", "a", "n", nil])
+        XCTAssertEqual(sounds("Kay"), ["k", "a", "y"])
+        XCTAssertEqual(NameLetter.letters(in: "Shona").first?.text, "Sh")
+        XCTAssertTrue(NameLetter.letters(in: " 1 ").isEmpty)
+        XCTAssertEqual(sounds("Zo\u{EB}"), ["z", "o", nil])
+    }
+
+    func testPondBringsBackMissedLettersAndSharesNoSounds() {
+        var rng = SystemRandomNumberGenerator()
+        var progress = ReadingProgress()
+        for lesson in 0..<7 { progress.finished[lesson] = 3 }
+        progress.recordAnswer("g", firstTry: false)
+        let rounds = PondView.rounds(for: progress, using: &rng)
+        XCTAssertEqual(rounds.first?.target, "g")
+        for round in rounds {
+            XCTAssertEqual(round.options.count, 4)
+            XCTAssertEqual(Set(round.options.map(curriculum.sound(of:))).count, 4)
+        }
+    }
+
+    func testWordHuntUsesOnlyWordsSheHasRead() {
+        var rng = SystemRandomNumberGenerator()
+        var progress = ReadingProgress()
+        XCTAssertTrue(HuntView.rounds(for: progress, using: &rng).isEmpty)
+        for lesson in 0..<5 { progress.finished[lesson] = 3 }
+        progress.treasures = [0: "pan"]
+        let read = Set(progress.readWords(in: curriculum).map(\.text))
+        let rounds = HuntView.rounds(for: progress, using: &rng)
+        XCTAssertEqual(rounds.count, 3)
+        XCTAssertFalse(rounds.contains { $0.word.text == "pan" })
+        for round in rounds { XCTAssertTrue(round.options.allSatisfy { read.contains($0.text) }) }
+    }
+
+    func testMasteryNeedsSeveralGoodTries() {
+        var progress = ReadingProgress()
+        XCTAssertEqual(progress.mastery(of: "a", in: curriculum), .notMet)
+        for _ in 0..<3 { progress.recordAnswer("a", firstTry: true) }
+        XCTAssertEqual(progress.mastery(of: "a", in: curriculum), .learning)
+        progress.recordAnswer("a", firstTry: true)
+        XCTAssertEqual(progress.mastery(of: "a", in: curriculum), .knows)
+        for _ in 0..<2 { progress.recordAnswer("a", firstTry: false) }
+        XCTAssertEqual(progress.mastery(of: "a", in: curriculum), .learning)
+    }
+
+    func testEveryIdeaReadsCleanly() {
+        var progress = ReadingProgress()
+        for done in [0, 1, 3] {
+            for lesson in 0..<done { progress.finished[lesson] = 2 }
+            for skip in 0..<20 {
+                XCTAssertFalse(OffScreenIdea.today(for: progress, skipping: skip).text(for: progress).contains("*"))
+            }
+        }
+    }
+
+    func testPlayRestsAfterTwoGoes() {
+        var progress = ReadingProgress()
+        for _ in 0..<2 {
+            XCTAssertTrue(progress.canPlay(.pond, on: "mon"))
+            progress.countPlay(.pond, on: "mon")
+        }
+        XCTAssertFalse(progress.canPlay(.pond, on: "mon"))
+        XCTAssertTrue(progress.canPlay(.hunt, on: "mon"))
+        XCTAssertTrue(progress.canPlay(.pond, on: "tue"))
     }
 }

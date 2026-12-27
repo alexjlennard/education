@@ -16,7 +16,7 @@ def sprites():
     for name,f in inspect.getmembers(S,inspect.isfunction):
         if name in SKIP: continue
         out[name.rstrip("_")]=f()
-        if "c" in inspect.signature(f).parameters and name!="mat": out[name.rstrip("_")+"-asleep"]=f(True)
+        if "c" in inspect.signature(f).parameters and name not in("mat","carp"): out[name.rstrip("_")+"-asleep"]=f(True)
     out["bed-red"]=bed(DPINK)
     out["nap"]=g(cat(True),"translate(0 0)")+g(zzz(),"translate(6 -8) scale(.36)")
     return out

@@ -119,7 +119,7 @@ extension Color {
 
 /// Slow, small movement that never stops or asks for attention.
 struct Drift: ViewModifier {
-    enum Kind { case sway, bob, glow }
+    enum Kind { case sway, bob, glow, swim }
     let kind: Kind
     var seed = 0
     @EnvironmentObject private var store: ProgressStore
@@ -128,7 +128,7 @@ struct Drift: ViewModifier {
     func body(content: Content) -> some View {
         content
             .rotationEffect(.degrees(kind == .sway ? (on ? 1.6 : -1.6) : 0), anchor: .bottom)
-            .offset(y: kind == .bob ? (on ? -3 : 2) : 0)
+            .offset(x: kind == .swim ? (on ? 7 : -7) : 0, y: kind == .bob ? (on ? -3 : 2) : 0)
             .scaleEffect(kind == .glow ? (on ? 1.07 : 1) : 1)
             .onAppear {
                 guard Self.allowed, store.progress.gentleMovement else { return }
@@ -142,5 +142,8 @@ struct Drift: ViewModifier {
 }
 
 extension View {
+    /// Lets a tap that lands just outside still count.
+    func easyToTap(_ margin: CGFloat) -> some View { padding(margin).contentShape(Rectangle()) }
+
     func drift(_ kind: Drift.Kind, seed: Int = 0) -> some View { modifier(Drift(kind: kind, seed: seed)) }
 }

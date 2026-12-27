@@ -4,6 +4,7 @@ import SwiftUI
 /// and is the menu, the reward and a place to wander.
 struct HomeView: View {
     let open: (Visit) -> Void
+    let play: (Activity) -> Void
 
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
@@ -16,6 +17,9 @@ struct HomeView: View {
         let progress = store.progress
         let resting = progress.isRestingToday(ReadingProgress.day())
         let next = progress.nextVisit(in: curriculum)
+        let listening = progress.nextListening(in: curriculum)
+        // One thing at a time: the robin, then the next plant, never both.
+        let offered = resting || listening != nil || progress.inHand != nil ? nil : next
 
         GeometryReader { geo in
             let unit = geo.size.height / 1000
@@ -26,14 +30,18 @@ struct HomeView: View {
                         ZStack(alignment: .topLeading) {
                             land(unit)
                             anchors(unit)
+                            MeadowPlaces(unit: unit, listening: listening, resting: resting, play: play)
                             ForEach(curriculum.lessons.indices, id: \.self) { i in
-                                spot(i, unit: unit, next: resting ? nil : next)
+                                spot(i, unit: unit, next: offered)
                                 if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i) }
                             }
                         }
                         .frame(width: 2600 * unit, height: geo.size.height)
                     }
-                    .onAppear { scroll.scrollTo("mark \(next?.lesson ?? curriculum.lessons.count - 1)", anchor: .center) }
+                    .onAppear {
+                        let mark = listening != nil ? 0 : next?.lesson ?? curriculum.lessons.count - 1
+                        scroll.scrollTo("mark \(mark)", anchor: .center)
+                    }
                 }
                 light.tint.blendMode(.multiply).allowsHitTesting(false)
                 if light == .night { Moonlight() }
@@ -42,12 +50,14 @@ struct HomeView: View {
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) { grownUpsButton }
         .onAppear {
-            if next == nil {
+            if progress.inHand != nil {
+                voice.say(.pause(0.6), .line(.place))
+            } else if next == nil {
                 voice.say(.line(.full))
             } else if resting {
                 voice.say(.line(.resting))
-            } else if progress.finished.isEmpty {
-                voice.say(.pause(0.6), .line(.welcome))
+            } else if progress.finished.isEmpty, progress.listened == 0 {
+                voice.say(.pause(0.6), .line(listening != nil ? .welcomeRobin : .welcome))
             }
         }
         .sheet(isPresented: $showGrownUps) { GrownUpsView() }
@@ -108,7 +118,7 @@ struct HomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(QuietPress())
-        .disabled(!isNext && done == 0)
+        .disabled((!isNext && done == 0) || store.progress.inHand != nil)
         .accessibilityLabel(isNext ? "Next lesson" : done > 0 ? "\(plant.name), lesson \(i + 1)" : "Lesson \(i + 1), not planted yet")
         .accessibilityIdentifier(isNext ? "Next lesson" : "Lesson \(i + 1)")
         .position(x: plant.spot.x * unit, y: plant.spot.y * unit - height * (0.5 - 15 / 240))

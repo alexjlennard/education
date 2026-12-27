@@ -38,6 +38,23 @@ struct MeadowApp: App {
     /// first eight lessons and all but the last visit of the ninth.
     private static func preset(_ store: ProgressStore) {
         let args = ProcessInfo.processInfo.arguments
+        func value(_ flag: String) -> String? {
+            args.firstIndex(of: flag).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+        }
+        if args.contains("-fresh") { store.progress.askedName = !args.contains("-ask") }
+        if let name = value("-name") { store.progress.name = name }
+        if let count = value("-listened").flatMap(Int.init) { store.progress.listened = count }
+        if args.contains("-busy") {
+            // A few weeks in: some sounds known, some found things in the meadow.
+            for (i, g) in Curriculum.shared.graphemes(through: 3).enumerated() {
+                store.progress.tries[g] = [true, i % 3 != 0, true, true, i % 3 != 0]
+            }
+            store.progress.listening = ["first": [true, true, false, true], "rhyme": [false, true, false], "slow": [true, true, true, true]]
+            store.progress.treasures = [0: "pan", 2: "map", 8: "cup"]
+            store.progress.waterLilies = 3
+            store.progress.nameBuilt = true
+            store.progress.visits = [ReadingProgress.day(): 2]
+        }
         guard let i = args.firstIndex(of: "-grown"), i + 1 < args.count, let count = Int(args[i + 1]) else { return }
         let lessons = Curriculum.shared.lessons
         for lesson in lessons.indices where lesson <= count {
@@ -56,6 +73,7 @@ struct MeadowApp: App {
 struct RootView: View {
     @EnvironmentObject private var store: ProgressStore
     @State private var visit: Visit? = RootView.debugVisit
+    @State private var activity: Activity?
 
     var body: some View {
         ZStack {
@@ -63,12 +81,29 @@ struct RootView: View {
                 VisitView(visit: visit, progress: store.progress) { self.visit = nil }
                     .id(visit)
                     .transition(.opacity)
+            } else if let activity {
+                activityView(activity) { self.activity = nil }
+                    .transition(.opacity)
             } else {
-                HomeView { visit = $0 }
+                HomeView(open: { visit = $0 }, play: { activity = $0 })
                     .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.5), value: visit)
+        .animation(.easeInOut(duration: 0.5), value: activity)
+        .sheet(isPresented: Binding(
+            get: { !store.progress.askedName },
+            set: { if !$0 { store.progress.askedName = true } })) { HelloView() }
+    }
+
+    @ViewBuilder
+    private func activityView(_ activity: Activity, close: @escaping () -> Void) -> some View {
+        switch activity {
+        case .listening(let visit): ListeningView(visit: visit, close: close)
+        case .name: NameView(letters: NameLetter.letters(in: store.progress.name), close: close)
+        case .pond: PondView(progress: store.progress, close: close)
+        case .hunt: HuntView(progress: store.progress, close: close)
+        }
     }
 
     /// Lets the UI tests open any visit: `-visit 11,2` is lesson 11 (from 0), stage 2.

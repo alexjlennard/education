@@ -289,3 +289,11 @@ def goat():
 def kite(): return p("M110 16 L166 74 L98 142 L54 68Z",RED)+p("M110 16 L98 142 L54 68Z",YELLOW)+p("M98 142 Q70 150 84 168 Q98 184 66 188",s=DGREY,w=4)+p("M70 146 l18 10 l-20 8Z M100 166 l-20 6 l16 12Z",BLUE)
 def thumb(): return p("M66 104 Q60 40 78 22 Q98 14 102 34 L104 84 L146 84 Q164 86 162 104 L156 164 Q152 182 132 182 L82 182 Q64 180 64 160Z",SKIN)+p("M112 108 L160 108 M112 132 L158 132 M112 156 L154 156",s=SKIN2,w=4,o=1)+e(84,36,9,12,"#f3d9c2")
 def doormat(): return p("M34 62 L166 62 L190 150 L10 150Z",DPINK)+p("M46 74 L154 74 L170 138 L30 138Z",CREAM)+p("M60 86 L140 86 L150 126 L50 126Z",DPINK)+"".join(p(f"M{14+i*19} 152 l-2 12",s=DRED,w=5) for i in range(10))+"".join(p(f"M{36+i*14} 60 l1 -10",s=DRED,w=4) for i in range(10))
+
+# places in the meadow where she plays
+def sign(): return r(48,96,14,94,DBROWN,5)+r(138,96,14,94,DBROWN,5)+r(6,40,188,84,BROWN,12)+r(14,48,172,68,CREAM,8)
+def post(): return r(92,92,16,98,DBROWN,6)+r(24,20,152,86,BROWN,12)+r(33,29,134,68,CREAM,8)+e(88,60,21,f=LBLUE)+p("M103 75 L122 90",s=DBROWN,w=9)+p("M88 39 a21 21 0 1 0 .1 0Z",s=DBROWN,w=6)
+def waterlily(): return e(100,158,84,24,DGREEN)+p("M100 158 L176 140 L184 160Z","#9dbcc4")+"".join(p(f"M100 160 Q{100+d-16} {160-h*.5} {100+d} {160-h} Q{100+d+16} {160-h*.5} 100 160Z",c) for d,h,c in((-58,46,DPINK),(58,46,DPINK),(-34,72,PINK),(34,72,PINK),(0,86,CREAM)))+e(100,146,14,8,YELLOW)
+def blossom(): return "".join(e(100,62,24,34,CREAM if i%2 else PINK,0) if i==0 else g(e(100,62,24,34,CREAM if i%2 else PINK),f"rotate({i*72} 100 100)") for i in range(5))+e(100,100,18,f=YELLOW)
+def carp(c=ORANGE,d=DORANGE): return p("M150 104 Q176 66 196 62 Q186 104 196 148 Q176 142 150 112Z",d)+p("M66 52 Q100 18 132 50Z",d)+e(88,104,80,58,c)+e(88,108,54,42,CREAM)+eye(28,92,6)+p("M14 116 q8 6 16 2",s=INK,w=3)
+def tallgrass(): return "".join(p(f"M{x} 190 Q{x+b*.3:.0f} {150} {x+b} {y} Q{x+b*.3+8:.0f} 150 {x+15} 190Z",c) for x,b,y,c in((4,-4,112,GREEN),(24,8,84,DGREEN),(44,-10,120,GREEN),(62,6,96,LGREEN),(82,-6,78,GREEN),(100,12,108,DGREEN),(118,-8,88,GREEN),(136,8,118,LGREEN),(154,-4,82,DGREEN),(172,10,110,GREEN)))

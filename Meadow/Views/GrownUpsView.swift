@@ -1,68 +1,212 @@
 import SwiftUI
 
+/// How she is getting on, and one thing to try together away from the screen.
 struct GrownUpsView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
     @Environment(\.dismiss) private var dismiss
-    @State private var confirmReset = false
+    @State private var skipped = 0
 
     private let curriculum = Curriculum.shared
+
+    var body: some View {
+        let progress = store.progress
+        NavigationStack {
+            Form {
+                Section("Today, away from the screen") {
+                    let idea = OffScreenIdea.today(for: progress, skipping: skipped)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(idea.title).font(.headline)
+                        Text(idea.text(for: progress))
+                    }
+                    .padding(.vertical, 4)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("Idea")
+                    Button("Show another idea") { skipped += 1 }
+                }
+                Section {
+                    sounds(progress)
+                } header: {
+                    Text("Letter sounds")
+                } footer: {
+                    Text("Tap a sound to hear it. Green means right the first time in at least four of the last five tries. Outlined means still learning.")
+                }
+                Section("Listening") {
+                    ForEach([ListeningGames.Kind.first, .rhyme, .slow], id: \.self) { kind in
+                        LabeledContent(title(of: kind), value: summary(progress.listening[kind.rawValue]))
+                    }
+                }
+                Section("Reading") {
+                    let week = progress.visitsThisWeek()
+                    LabeledContent("Visits this week", value: week.visits == 0 ? "None yet" : "\(week.visits) on \(week.days) \(week.days == 1 ? "day" : "days")")
+                    LabeledContent("Coming next", value: next(progress))
+                    let words = progress.readWords(in: curriculum).map(\.text)
+                    if !words.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Words practised")
+                            Text(words.joined(separator: "  ")).font(.reading(20)).foregroundStyle(Palette.inkSoft)
+                        }
+                    }
+                }
+                Section {
+                    NavigationLink("Settings") { SettingsView() }
+                }
+            }
+            .navigationTitle(progress.name.isEmpty ? "Grown-ups" : "How \(progress.name) is doing")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .onDisappear { voice.stop() }
+        }
+    }
+
+    private func sounds(_ progress: ReadingProgress) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 8)], spacing: 8) {
+            ForEach(curriculum.graphemes, id: \.text) { g in
+                let mastery = progress.mastery(of: g.text, in: curriculum)
+                Button { voice.say(.sound(g.text)) } label: {
+                    Text(g.text)
+                        .font(.reading(22))
+                        .foregroundStyle(mastery == .notMet ? Palette.inkSoft.opacity(0.7) : Palette.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(mastery == .knows ? Palette.sage : Palette.paper.opacity(0.6)))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.sageDeep, lineWidth: mastery == .learning ? 2 : 0))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(g.text), \(mastery == .knows ? "knows" : mastery == .learning ? "learning" : "not started")")
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func title(of kind: ListeningGames.Kind) -> String {
+        switch kind {
+        case .beats: return "Beats in words"
+        case .first: return "First sounds"
+        case .rhyme: return "Rhymes"
+        case .slow: return "Slow words"
+        }
+    }
+
+    private func summary(_ tries: [Bool]?) -> String {
+        guard let tries, !tries.isEmpty else { return "Not played yet" }
+        return "\(tries.filter { $0 }.count) of last \(tries.count) first try"
+    }
+
+    private func next(_ progress: ReadingProgress) -> String {
+        if let visit = progress.nextListening(in: curriculum) { return "Listening game \(visit + 1) of \(ListeningGames.visits.count)" }
+        guard let visit = progress.nextVisit(in: curriculum) else { return "Every lesson is done" }
+        let lesson = curriculum.lessons[visit.lesson]
+        switch visit.stage {
+        case .sounds: return lesson.graphemes.isEmpty ? "Review" : "Sounds: " + lesson.graphemes.joined(separator: ", ")
+        case .words: return "Words: " + lesson.words.prefix(3).map(\.text).joined(separator: ", ")
+        case .story: return "Story: \(lesson.title)"
+        }
+    }
+}
+
+/// Asked once, the first time the app opens.
+struct HelloView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Start at", selection: $store.progress.startLesson) {
-                        ForEach(curriculum.lessons.indices, id: \.self) { Text(name($0)).tag($0) }
-                    }
-                    Picker("New visits a day", selection: $store.progress.dailyVisits) {
-                        Text("1").tag(1)
-                        Text("2").tag(2)
-                        Text("3").tag(3)
-                        Text("No limit").tag(0)
-                    }
+                    TextField("First name", text: $name)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
                 } header: {
-                    Text("Her level")
+                    Text("Who is learning to read?")
                 } footer: {
-                    Text("If she knows letter names but can't read short words yet, start at lesson 1, which teaches their sounds. Each lesson takes two or three short visits, on whatever days suit you.")
-                }
-                Section("Comfort") {
-                    Toggle("Soft sounds", isOn: $store.progress.softSounds)
-                    Toggle("Gentle movement", isOn: $store.progress.gentleMovement)
-                }
-                Section("Practising now") {
-                    let needs = store.progress.needsPractice.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
-                    if needs.isEmpty {
-                        Text("Nothing has been tricky lately.").foregroundStyle(Palette.inkSoft)
-                    } else {
-                        Text(needs.map(\.key).joined(separator: "   ")).font(.reading(28))
-                    }
-                }
-                Section {
-                    NavigationLink {
-                        RecordView()
-                    } label: {
-                        LabeledContent("Use your own voice") {
-                            Text("\(voice.recordedSounds.count) of \(Set(curriculum.graphemes.map(\.sound)).count)")
-                        }
-                    }
-                } footer: {
-                    Text("This is optional. Your recording replaces the app's voice for that sound, which helps if your accent is different. Recordings stay on this device.")
-                }
-                Section {
-                    Button("Start over", role: .destructive) { confirmReset = true }
+                    Text("Her name goes on a sign in the meadow, and she learns the sounds in it. It stays on this device.")
                 }
             }
-            .navigationTitle("Grown-ups")
+            .navigationTitle("For a grown-up")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Skip") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        store.progress.name = name.trimmingCharacters(in: .whitespaces)
+                        dismiss()
+                    }
+                    .disabled(NameLetter.letters(in: name).isEmpty)
+                }
             }
-            .confirmationDialog("Clear the meadow?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Clear all progress", role: .destructive) { store.progress = ReadingProgress() }
-            } message: {
-                Text("Your voice recordings are kept.")
+        }
+    }
+}
+
+struct SettingsView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var voice: Voice
+    @State private var confirmReset = false
+
+    private let curriculum = Curriculum.shared
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("First name", text: $store.progress.name)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+            } header: {
+                Text("Her name")
+            } footer: {
+                Text("It goes on the sign in the meadow and stays on this device.")
             }
+            Section {
+                Toggle("Listening games first", isOn: $store.progress.gentleStart)
+                Picker("Start at", selection: $store.progress.startLesson) {
+                    ForEach(curriculum.lessons.indices, id: \.self) { Text(name($0)).tag($0) }
+                }
+                Picker("New visits a day", selection: $store.progress.dailyVisits) {
+                    Text("1").tag(1)
+                    Text("2").tag(2)
+                    Text("3").tag(3)
+                    Text("No limit").tag(0)
+                }
+            } header: {
+                Text("Her level")
+            } footer: {
+                Text("Knowing letter names isn't the same as knowing their sounds. If she can't read short words yet, start at lesson 1 with the listening games on. They only appear when starting at lesson 1.")
+            }
+            Section("Comfort") {
+                Toggle("Soft sounds", isOn: $store.progress.softSounds)
+                Toggle("Gentle movement", isOn: $store.progress.gentleMovement)
+            }
+            Section {
+                NavigationLink {
+                    RecordView()
+                } label: {
+                    LabeledContent("Use your own voice") {
+                        Text("\(voice.recordedSounds.count) of \(Set(curriculum.graphemes.map(\.sound)).count)")
+                    }
+                }
+            } footer: {
+                Text("This is optional. Your recording replaces the app's voice for that sound, which helps if your accent is different. Recordings stay on this device.")
+            }
+            Section {
+                Button("Start over", role: .destructive) { confirmReset = true }
+            }
+        }
+        .onChange(of: store.progress.name) { store.progress.nameBuilt = false }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Clear the meadow?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Clear all progress", role: .destructive) {
+                var fresh = ReadingProgress()
+                fresh.name = store.progress.name
+                fresh.askedName = true
+                store.progress = fresh
+            }
+        } message: {
+            Text("Her name and your voice recordings are kept.")
         }
     }
 

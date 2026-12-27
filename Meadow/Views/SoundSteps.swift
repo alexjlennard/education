@@ -146,12 +146,13 @@ struct FindView: View {
             } else {
                 RoundButton(icon: "ear", label: "Hear it again", size: 96 * k) { voice.say(clue) }
             }
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 ForEach(options, id: \.self) { option in
                     Button { choose(option) } label: {
-                        LetterTile(text: option, size: 100 * k,
+                        LetterTile(text: option, size: 104 * k,
                                    fill: found && option == target ? Palette.sage : Palette.card,
                                    faded: tried.contains(option) || (found && option != target))
+                            .easyToTap(7)
                     }
                     .buttonStyle(QuietPress())
                     .disabled(found || tried.contains(option))

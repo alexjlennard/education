@@ -1,0 +1,43 @@
+{
+ "beats": [
+  {"word": "robin", "parts": ["rob", "in"]},
+  {"word": "rabbit", "parts": ["rab", "bit"]},
+  {"word": "hedgehog", "parts": ["hedge", "hog"]},
+  {"word": "igloo", "parts": ["ig", "loo"]},
+  {"word": "butterfly", "parts": ["but", "ter", "fly"]},
+  {"word": "umbrella", "parts": ["um", "brel", "la"]},
+  {"word": "octopus", "parts": ["oc", "to", "pus"]}
+ ],
+ "first": [
+  {"sound": "s", "words": ["sun", "sock"]},
+  {"sound": "m", "words": ["moon", "map", "milk"]},
+  {"sound": "f", "words": ["fish", "fox"]},
+  {"sound": "l", "words": ["leg", "log", "lamp"]},
+  {"sound": "n", "words": ["net", "nest"]},
+  {"sound": "t", "words": ["tent", "tap"]},
+  {"sound": "p", "words": ["pig", "pan", "pen"]},
+  {"sound": "d", "words": ["dog", "duck", "doll"]},
+  {"sound": "b", "words": ["bus", "bell", "bed", "box"]},
+  {"sound": "k", "words": ["cat", "cup", "kite"]},
+  {"sound": "h", "words": ["hat", "hen"]},
+  {"sound": "sh", "words": ["ship", "shell"]}
+ ],
+ "rhymes": [
+  ["cat", "hat", "rat"],
+  ["hen", "pen", "ten"],
+  ["dog", "log", "frog"],
+  ["bug", "jug", "rug"],
+  ["king", "ring", "wing"],
+  ["bell", "shell"],
+  ["net", "jet"],
+  ["cap", "map", "tap"],
+  ["fox", "box"],
+  ["duck", "truck"],
+  ["sun", "bun"],
+  ["pan", "man", "van"],
+  ["lamp", "camp"],
+  ["bee", "tree"],
+  ["nest", "vest"]
+ ],
+ "slow": ["sun", "map", "fish", "net", "sock", "leg", "cat", "pig", "dog", "bus", "hen", "cup", "bed", "ship", "van", "jam", "duck", "bell"]
+}
