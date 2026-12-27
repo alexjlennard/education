@@ -25,7 +25,7 @@ final class MeadowTests: XCTestCase {
 
     func testChoicesNeverShareASound() {
         var rng = SystemRandomNumberGenerator()
-        let plan = VisitPlan(curriculum: curriculum, progress: Progress())
+        let plan = VisitPlan(curriculum: curriculum, progress: ReadingProgress())
         for i in curriculum.lessons.indices {
             for stage in curriculum.lessons[i].stages {
                 let steps = plan.steps(for: Visit(lesson: i, stage: stage), using: &rng)
@@ -41,7 +41,7 @@ final class MeadowTests: XCTestCase {
     }
 
     func testVisitsRunInOrderAndReachTheEnd() {
-        var progress = Progress()
+        var progress = ReadingProgress()
         var visits = 0
         while let visit = progress.nextVisit(in: curriculum) {
             progress.finish(visit, on: "day")
@@ -52,7 +52,7 @@ final class MeadowTests: XCTestCase {
     }
 
     func testDailyLimitRestsAndResetsAndIgnoresRereading() {
-        var progress = Progress()
+        var progress = ReadingProgress()
         let first = Visit(lesson: 0, stage: .sounds)
         progress.finish(first, on: "mon")
         progress.finish(first, on: "mon")
@@ -65,7 +65,7 @@ final class MeadowTests: XCTestCase {
     }
 
     func testMissedLettersComeBackFirst() {
-        var progress = Progress()
+        var progress = ReadingProgress()
         progress.recordAnswer("p", firstTry: false)
         var rng = SystemRandomNumberGenerator()
         let plan = VisitPlan(curriculum: curriculum, progress: progress)
@@ -76,16 +76,16 @@ final class MeadowTests: XCTestCase {
     }
 
     func testStartLessonSkipsAhead() {
-        var progress = Progress()
+        var progress = ReadingProgress()
         progress.startLesson = 5
         XCTAssertEqual(progress.nextVisit(in: curriculum), Visit(lesson: 5, stage: .sounds))
     }
 
     func testProgressSurvivesSaving() throws {
-        var progress = Progress()
+        var progress = ReadingProgress()
         progress.finish(Visit(lesson: 3, stage: .sounds), on: "mon")
         progress.recordAnswer("m", firstTry: false)
         let data = try JSONEncoder().encode(progress)
-        XCTAssertEqual(try JSONDecoder().decode(Progress.self, from: data), progress)
+        XCTAssertEqual(try JSONDecoder().decode(ReadingProgress.self, from: data), progress)
     }
 }

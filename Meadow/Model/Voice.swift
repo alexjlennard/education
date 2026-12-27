@@ -54,7 +54,7 @@ final class Voice: NSObject, ObservableObject {
         queue = nil
         player?.stop()
         player = nil
-        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        synthesizer.stopSpeaking(at: .immediate)
         resume()
     }
 

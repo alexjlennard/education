@@ -12,7 +12,7 @@ struct HomeView: View {
 
     var body: some View {
         let progress = store.progress
-        let resting = progress.isRestingToday(Progress.day())
+        let resting = progress.isRestingToday(ReadingProgress.day())
         let next = progress.nextVisit(in: curriculum)
 
         GeometryReader { geo in

@@ -55,7 +55,7 @@ struct GrownUpsView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
             .confirmationDialog("Clear the meadow?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Clear all progress", role: .destructive) { store.progress = Progress() }
+                Button("Clear all progress", role: .destructive) { store.progress = ReadingProgress() }
             } message: {
                 Text("Your voice recordings are kept.")
             }

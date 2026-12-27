@@ -13,7 +13,7 @@ enum Step: Hashable {
 /// Turns a visit into a short list of steps.
 struct VisitPlan {
     let curriculum: Curriculum
-    let progress: Progress
+    let progress: ReadingProgress
 
     func steps<R: RandomNumberGenerator>(for visit: Visit, using rng: inout R) -> [Step] {
         let lesson = curriculum.lessons[visit.lesson]

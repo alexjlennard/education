@@ -5,7 +5,7 @@ struct Visit: Hashable {
     let stage: Stage
 }
 
-struct Progress: Codable, Equatable {
+struct ReadingProgress: Codable, Equatable {
     /// How many stages of each lesson are finished.
     var finished: [Int: Int] = [:]
     /// Letter patterns to bring back, with how many more times.
@@ -62,7 +62,7 @@ struct Progress: Codable, Equatable {
 final class ProgressStore: ObservableObject {
     private static let key = "progress"
 
-    @Published var progress: Progress {
+    @Published var progress: ReadingProgress {
         didSet {
             if let data = try? JSONEncoder().encode(progress) {
                 UserDefaults.standard.set(data, forKey: Self.key)
@@ -72,10 +72,10 @@ final class ProgressStore: ObservableObject {
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode(Progress.self, from: data) {
+           let saved = try? JSONDecoder().decode(ReadingProgress.self, from: data) {
             progress = saved
         } else {
-            progress = Progress()
+            progress = ReadingProgress()
         }
     }
 

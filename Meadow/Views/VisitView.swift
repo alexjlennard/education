@@ -11,7 +11,7 @@ struct VisitView: View {
     @State private var index = 0
     @State private var ready = false
 
-    init(visit: Visit, progress: Progress, close: @escaping () -> Void) {
+    init(visit: Visit, progress: ReadingProgress, close: @escaping () -> Void) {
         self.visit = visit
         self.close = close
         var rng = SystemRandomNumberGenerator()
@@ -85,7 +85,7 @@ struct VisitView: View {
         voice.stop()
         ready = false
         index += 1
-        if index == steps.count { store.progress.finish(visit, on: Progress.day()) }
+        if index == steps.count { store.progress.finish(visit, on: ReadingProgress.day()) }
     }
 
     private func leave() {
