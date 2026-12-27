@@ -271,8 +271,9 @@ struct PlantView: View, Animatable {
         let start = Self.late(part.t[0]), end = Self.late(part.t[1])
         let open = ease((growth - start) / (end - start))
         if part.head == true {
-            guard open > 0 else { return nil }
             pose.size = 1 - pow(1 - open, 2.2)
+            // Still inside the bud.
+            guard pose.size > 0.13 else { return nil }
             pose.tilt = mix(0.45, 1, ease((growth - start - 0.02) / (end - start)))
             pose.width *= mix(0.7, 1, open)
         } else {
