@@ -147,6 +147,32 @@ final class MeadowTests: XCTestCase {
         XCTAssertEqual((privacy["NSPrivacyAccessedAPITypes"] as? [Any])?.count, 1)
     }
 
+    @MainActor
+    func testACopyBringsEverythingBack() throws {
+        var progress = ReadingProgress()
+        progress.name = "Molly"
+        progress.nameBuilt = true
+        progress.finish(Visit(lesson: 0, stage: .sounds), on: "mon")
+        progress.recordAnswer("a", firstTry: true)
+        progress.treasures = [2: "map"]
+        let voice = Voice()
+        let before = voice.savedRecordings()
+        defer { voice.restore(before) }
+        let sound = curriculum.graphemes[0].sound
+        let file = try SavedCopyFile(SavedCopy(progress: progress, sounds: [sound: Data([1, 2, 3]), "../escape": Data([4])]))
+        let copy = try SavedCopy.read(file.data)
+        XCTAssertEqual(copy.progress, progress)
+        voice.restore(copy.sounds)
+        XCTAssertEqual(voice.savedRecordings(), [sound: Data([1, 2, 3])])
+        XCTAssertEqual(Voice().recordedSounds, [sound])
+
+        XCTAssertThrowsError(try SavedCopy.read(Data("[1]".utf8)))
+        XCTAssertThrowsError(try SavedCopy.read(Data(#"{"version":1}"#.utf8)))
+        XCTAssertThrowsError(try SavedCopy.read(Data(#"{"version":99}"#.utf8))) {
+            XCTAssertEqual($0 as? SavedCopy.Problem, .tooNew)
+        }
+    }
+
     func testStartLessonSkipsAhead() {
         var progress = ReadingProgress()
         progress.startLesson = 5

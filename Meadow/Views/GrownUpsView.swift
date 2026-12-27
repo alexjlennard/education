@@ -183,6 +183,15 @@ struct SettingsView: View {
 
     private let curriculum = Curriculum.shared
 
+    /// A new name needs building on the sign again.
+    private var name: Binding<String> {
+        Binding(get: { store.progress.name }, set: { new in
+            guard new != store.progress.name else { return }
+            store.progress.name = new
+            store.progress.nameBuilt = false
+        })
+    }
+
     private var listens: Binding<Bool> {
         Binding(get: { store.progress.listens }, set: { on in
             store.progress.listens = on
@@ -198,7 +207,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                TextField("First name", text: $store.progress.name)
+                TextField("First name", text: name)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
             } header: {
@@ -209,7 +218,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Listening games first", isOn: $store.progress.gentleStart)
                 Picker("Start at", selection: $store.progress.startLesson) {
-                    ForEach(curriculum.lessons.indices, id: \.self) { Text(name($0)).tag($0) }
+                    ForEach(curriculum.lessons.indices, id: \.self) { Text(title(of: $0)).tag($0) }
                 }
                 Picker("New visits a day", selection: $store.progress.dailyVisits) {
                     Text("1").tag(1)
@@ -251,11 +260,11 @@ struct SettingsView: View {
             } footer: {
                 Text("This is optional. Your recording replaces the app's voice for that sound, which helps if your accent is different. Recordings stay on this device.")
             }
+            SavedCopySection()
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             }
         }
-        .onChange(of: store.progress.name) { store.progress.nameBuilt = false }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Clear the meadow?", isPresented: $confirmReset, titleVisibility: .visible) {
@@ -272,9 +281,91 @@ struct SettingsView: View {
         }
     }
 
-    private func name(_ i: Int) -> String {
+    private func title(of i: Int) -> String {
         let letters = curriculum.lessons[i].graphemes
         return "\(i + 1). " + (letters.isEmpty ? "review" : letters.joined(separator: ", "))
+    }
+}
+
+/// Saves her progress to a file, or brings it back, for a new phone or a new
+/// copy of the app.
+struct SavedCopySection: View {
+    @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var voice: Voice
+    @State private var file: SavedCopyFile?
+    @State private var isSaving = false
+    @State private var isOpening = false
+    @State private var found: SavedCopy?
+    @State private var isAsking = false
+    @State private var message = ""
+    @State private var isTelling = false
+
+    var body: some View {
+        Section {
+            Button("Save a copy", action: save)
+                .fileExporter(isPresented: $isSaving, document: file, contentType: .json, defaultFilename: "Meadow copy") { result in
+                    file = nil
+                    switch result {
+                    case .success: tell("The copy is saved. Check that you can see it in the Files app before you delete Meadow.")
+                    case .failure: tell("The copy couldn't be saved. Try another place.")
+                    }
+                }
+                .alert(message, isPresented: $isTelling) { Button("OK", role: .cancel) {} }
+            Button("Restore a copy") { isOpening = true }
+                .fileImporter(isPresented: $isOpening, allowedContentTypes: [.json], onCompletion: open)
+                .confirmationDialog("Replace what's in this meadow?", isPresented: $isAsking, titleVisibility: .visible, presenting: found) { copy in
+                    Button("Replace with the copy", role: .destructive) { restore(copy) }
+                } message: { copy in
+                    Text("The copy was saved on \(copy.saved.formatted(date: .long, time: .shortened)). Her progress and your voice recordings here will be replaced.")
+                }
+        } header: {
+            Text("Moving to a new device")
+        } footer: {
+            Text("A copy holds her name, her progress and your voice recordings. It goes only where you choose to save it, so pick somewhere private, such as iCloud Drive.")
+        }
+    }
+
+    private func save() {
+        guard let made = try? SavedCopyFile(SavedCopy(progress: store.progress, sounds: voice.savedRecordings())) else {
+            return tell("The copy couldn't be made.")
+        }
+        file = made
+        isSaving = true
+    }
+
+    private func open(_ result: Result<URL, Error>) {
+        do {
+            found = try SavedCopy.read(result.get())
+            // The file screen has to close before a question can open.
+            afterClosing { isAsking = true }
+        } catch SavedCopy.Problem.tooNew {
+            tell("This copy came from a newer Meadow. Update the app, then try again.")
+        } catch {
+            tell("That file isn't a Meadow copy.")
+        }
+    }
+
+    private func restore(_ copy: SavedCopy) {
+        voice.restore(copy.sounds)
+        store.progress = copy.progress
+        store.progress.askedName = true
+        store.progress.askedListening = true
+        tell("Her meadow is back.")
+        // A new copy of the app has to ask for the microphone again.
+        guard copy.progress.listens else { return }
+        Task { store.progress.listens = await Listener.askPermission() }
+    }
+
+    private func tell(_ text: String) {
+        message = text
+        afterClosing { isTelling = true }
+    }
+
+    private func afterClosing(_ action: @escaping @MainActor () -> Void) {
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            action()
+        }
     }
 }
 

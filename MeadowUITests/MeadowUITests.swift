@@ -330,5 +330,11 @@ final class MeadowUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Settings"].tap()
         snap("24-settings")
+        for _ in 0..<5 where !app.buttons["Restore a copy"].isHittable { app.swipeUp() }
+        snap("25-save-a-copy")
+        app.buttons["Save a copy"].tap()
+        // The system's own save screen opens over the app.
+        Thread.sleep(forTimeInterval: 4)
+        snap("26-choose-where-to-save")
     }
 }

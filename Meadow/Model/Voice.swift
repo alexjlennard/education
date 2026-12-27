@@ -246,6 +246,27 @@ final class Voice: NSObject, ObservableObject {
         recordedSounds.remove(sound)
     }
 
+    /// A grown-up's recordings, to save in a copy.
+    func savedRecordings() -> [String: Data] {
+        var result: [String: Data] = [:]
+        for sound in recordedSounds { result[sound] = try? Data(contentsOf: Self.file(for: sound)) }
+        return result
+    }
+
+    /// Replaces the recordings with the ones in a saved copy. Only real letter
+    /// sounds are written, so a file can't put anything elsewhere.
+    func restore(_ recordings: [String: Data]) {
+        stop()
+        finishRecording()
+        recordedSounds.forEach(deleteRecording)
+        for sound in Set(Curriculum.shared.graphemes.map(\.sound)) {
+            guard let data = recordings[sound] else { continue }
+            let url = Self.file(for: sound)
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if (try? data.write(to: url, options: .atomic)) != nil { recordedSounds.insert(sound) }
+        }
+    }
+
     static func usePlayback() {
         // .playback keeps the sounds audible when the mute switch is on.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)

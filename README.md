@@ -46,6 +46,10 @@ The listening words are in `Meadow/Resources/listening.json`.
 
 If a grown-up turns it on, Meadow listens when it asks her to say something. In stories each word turns green as she reads it, and the leaves open at the end of the line. Single letter sounds can't be judged reliably, so she hears her own voice next to the right sound instead. It never tells her she is wrong. Recognition runs on the device, and nothing she says is sent anywhere or kept.
 
+## Moving to a new device
+
+**Grown-ups > Settings > Save a copy** writes her name, her progress and your voice recordings to one file, wherever you choose. **Restore a copy** brings them back. Deleting the app erases everything in it, so save a copy first.
+
 ## How it stays calm
 
 - No music, timers, scores, streaks, notifications, ads or network access.
