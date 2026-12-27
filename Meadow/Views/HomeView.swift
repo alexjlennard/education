@@ -33,9 +33,10 @@ struct HomeView: View {
                         }
                         .frame(width: 2600 * unit, height: geo.size.height)
                     }
-                    .onAppear { scroll.scrollTo(next?.lesson ?? curriculum.lessons.count - 1, anchor: .center) }
+                    .onAppear { scroll.scrollTo("mark \(next?.lesson ?? curriculum.lessons.count - 1)", anchor: .center) }
                 }
                 light.tint.blendMode(.multiply).allowsHitTesting(false)
+                if light == .night { Moonlight() }
             }
         }
         .ignoresSafeArea()
@@ -69,7 +70,7 @@ struct HomeView: View {
         HStack(spacing: 0) {
             Color.clear.frame(width: 58 * unit, height: 1)
             ForEach(curriculum.lessons.indices, id: \.self) { i in
-                Color.clear.frame(width: 124 * unit, height: 1).id(i)
+                Color.clear.frame(width: 124 * unit, height: 1).id("mark \(i)")
             }
         }
         .accessibilityHidden(true)
@@ -214,14 +215,36 @@ struct Sky: View {
         GeometryReader { geo in
             ZStack {
                 LinearGradient(colors: light.sky, startPoint: .top, endPoint: .center)
-                Circle()
-                    .fill(Color(hex: light == .night ? "#fffaf0" : "#f3dc9d"))
-                    .frame(width: 74, height: 74)
-                    .position(x: geo.size.width * 0.24, y: geo.size.height * (light == .day ? 0.13 : 0.2))
+                if light != .night {
+                    Circle()
+                        .fill(Color(hex: "#f3dc9d"))
+                        .frame(width: 74, height: 74)
+                        .position(x: geo.size.width * 0.24, y: geo.size.height * (light == .day ? 0.13 : 0.2))
+                }
                 Cloud().frame(width: 130, height: 54).position(x: geo.size.width * 0.66, y: geo.size.height * 0.19).drift(.bob)
                 Cloud().frame(width: 90, height: 38).position(x: geo.size.width * 0.3, y: geo.size.height * 0.29).drift(.bob, seed: 3)
             }
         }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The moon and a few still stars, drawn over the dimmed meadow.
+struct Moonlight: View {
+    private let stars: [(CGFloat, CGFloat)] = [(0.08, 0.1), (0.42, 0.07), (0.56, 0.13), (0.9, 0.15), (0.75, 0.09), (0.14, 0.27), (0.5, 0.24), (0.86, 0.28)]
+
+    var body: some View {
+        GeometryReader { geo in
+            Circle().fill(Color(hex: "#f7f0e0"))
+                .frame(width: 74, height: 74)
+                .position(x: geo.size.width * 0.24, y: geo.size.height * 0.17)
+            ForEach(stars.indices, id: \.self) { i in
+                Circle().fill(Color(hex: "#f7f0e0").opacity(0.8))
+                    .frame(width: 4, height: 4)
+                    .position(x: geo.size.width * stars[i].0, y: geo.size.height * stars[i].1)
+            }
+        }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

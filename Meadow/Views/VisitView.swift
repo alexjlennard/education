@@ -83,12 +83,12 @@ struct VisitView: View {
                 .frame(height: height * 1.05)
                 .animation(.easeInOut(duration: 1.4), value: growth)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            RoundButton(icon: "arrow.right", label: "Next", filled: true, size: 80 * min(k, 1.25), action: advance)
-                .opacity(ready ? 1 : 0)
-                .disabled(!ready)
-                .accessibilityHidden(!ready)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.bottom, 20)
+            if ready {
+                RoundButton(icon: "arrow.right", label: "Next", filled: true, size: 80 * min(k, 1.25), action: advance)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.bottom, 20)
+                    .transition(.opacity)
+            }
         }
         .frame(height: height)
         .padding(.bottom, 8)
@@ -246,7 +246,7 @@ struct WaterView: View {
                     let size = plantHeight * 0.42
                     Art(Plant.all[lesson].spot.visitor.art)
                         .frame(width: size, height: size)
-                        .position(x: visitorArrived ? geo.size.width / 2 + plantHeight * 0.36 : geo.size.width + size, y: foot + 4 - size * 0.4)
+                        .position(x: visitorArrived ? geo.size.width / 2 - plantHeight * 0.3 : -size, y: foot + 4 - size * 0.4)
                 }
                 if !finished {
                     let rest = CGPoint(x: geo.size.width * 0.24, y: geo.size.height * 0.2)
@@ -260,11 +260,11 @@ struct WaterView: View {
                 }
                 VStack {
                     Spacer()
-                    RoundButton(icon: "checkmark", label: "All done", filled: true, size: 80 * min(k, 1.25), action: close)
-                        .opacity(finished ? 1 : 0)
-                        .disabled(!finished)
-                        .accessibilityHidden(!finished)
-                        .padding(.bottom, 24)
+                    if finished {
+                        RoundButton(icon: "checkmark", label: "All done", filled: true, size: 80 * min(k, 1.25), action: close)
+                            .padding(.bottom, 24)
+                            .transition(.opacity)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.trailing, 20)
