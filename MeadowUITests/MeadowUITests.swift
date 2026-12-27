@@ -140,8 +140,11 @@ final class MeadowUITests: XCTestCase {
         snap("65-home-thirsty-plant")
         element("Grown-ups").press(forDuration: 2.6)
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 25))
-        // A swipe is sometimes lost while the page is still opening.
-        for _ in 0..<4 where !app.buttons["Move on to new sounds"].waitForExistence(timeout: 3) { app.swipeUp() }
+        // Small steps, because a full swipe goes right past it in the iPad's small window.
+        for _ in 0..<8 where !app.buttons["Move on to new sounds"].waitForExistence(timeout: 2) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)))
+        }
         XCTAssertTrue(app.buttons["Move on to new sounds"].exists)
         snap("66-practising-first")
         app.buttons["Done"].tap()

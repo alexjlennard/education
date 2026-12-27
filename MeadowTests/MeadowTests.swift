@@ -570,15 +570,18 @@ final class MeadowTests: XCTestCase {
         let loaded = await Ear.shared.load()
         print("EAR loaded in \(Date().timeIntervalSince(start)) s")
         XCTAssertTrue(loaded)
-        let words = ["cat", "pan", "ship", "sun", "sat", "duck", "fox", "bed"]
-        var right = 0
-        for (i, text) in words.enumerated() {
-            let frames = try await listen(to: text)
-            if ReadingMatcher.word(Curriculum.shared.split(text), in: frames) == .exact { right += 1 }
-            let other = words[(i + 3) % words.count]
-            XCTAssertNotEqual(ReadingMatcher.word(Curriculum.shared.split(other), in: frames), .exact, "\(text) taken for \(other)")
+        var words: [Word] = []
+        for word in Curriculum.shared.lessons.flatMap(\.words) where await Voice.recording(of: word.text) != nil { words.append(word) }
+        var missed: [String] = [], mistaken: [String] = []
+        for (i, word) in words.enumerated() {
+            let frames = try await listen(to: word.text)
+            if ReadingMatcher.word(word.graphemes, in: frames) != .exact { missed.append("\(word.text) (\(frames.text))") }
+            let other = words[(i + 7) % words.count]
+            if other != word, ReadingMatcher.word(other.graphemes, in: frames) == .exact { mistaken.append("\(word.text) for \(other.text)") }
         }
-        XCTAssertGreaterThanOrEqual(right, 7)
+        print("EAR missed \(missed) and mistook \(mistaken) of \(words.count) words")
+        XCTAssertLessThanOrEqual(missed.count, words.count / 20, "\(missed)")
+        XCTAssertLessThanOrEqual(mistaken.count, words.count / 50, "\(mistaken)")
         let line = ["a", "fox", "sat", "in", "a", "box"]
         let frames = try await listen(to: "A fox sat in a box.")
         XCTAssertGreaterThanOrEqual(ReadingMatcher.follow(line, from: 0, in: frames).found.count, 5)
