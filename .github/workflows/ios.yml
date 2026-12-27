@@ -1,0 +1,36 @@
+name: iOS
+on: [push]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lessons are up to date
+        run: python3 tools/make_curriculum.py && git diff --exit-code Meadow/Resources/curriculum.json
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          phone=$(xcrun simctl list devices available | grep -oE 'iPhone 1[67][^(]*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
+          xcodebuild test -project Meadow.xcodeproj -scheme Meadow -destination "id=$phone" \
+            -resultBundlePath build/phone.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning:.*swift|Test Case|Executed|\*\*|failed"
+      - name: Build and test on iPad
+        run: |
+          set -o pipefail
+          pad=$(xcrun simctl list devices available | grep -oE 'iPad [^(]*(\([^)]*\) )*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
+          xcodebuild test -project Meadow.xcodeproj -scheme Meadow -destination "id=$pad" -only-testing:MeadowUITests \
+            -resultBundlePath build/pad.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|Test Case|Executed|\*\*|failed"
+      - name: Export screenshots
+        if: always()
+        run: |
+          for d in phone pad; do
+            [ -d build/$d.xcresult ] && xcrun xcresulttool export attachments --path build/$d.xcresult --output-path build/shots/$d || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/shots
