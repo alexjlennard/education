@@ -97,6 +97,7 @@ final class MeadowUITests: XCTestCase {
     /// Tries the letters until the word is built.
     private func build() {
         snap("09-build")
+        pick(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Tray '")).firstMatch)
         for _ in 0..<5 where !app.buttons["Next"].exists {
             for tile in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Tray '")).allElementsBoundByIndex
             where !app.buttons["Next"].exists && tile.exists && tile.isEnabled {
