@@ -140,8 +140,9 @@ final class MeadowUITests: XCTestCase {
         snap("65-home-thirsty-plant")
         element("Grown-ups").press(forDuration: 2.6)
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 25))
-        app.swipeUp()
-        XCTAssertTrue(app.buttons["Move on to new sounds"].waitForExistence(timeout: 10))
+        // A swipe is sometimes lost while the page is still opening.
+        for _ in 0..<4 where !app.buttons["Move on to new sounds"].waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Move on to new sounds"].exists)
         snap("66-practising-first")
         app.buttons["Done"].tap()
         app.buttons["Next lesson"].tap()

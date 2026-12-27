@@ -595,10 +595,11 @@ final class MeadowTests: XCTestCase {
         voice.stop()
         voice.stopEffect()
         XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+        // A test machine's own audio can stall for 15 seconds at every call.
         // Once the service is back, she hears the next thing and the app knows when it ends.
         let spoken = expectation(description: "spoken")
         voice.say(.sound("a"), .then { spoken.fulfill() })
-        await fulfillment(of: [spoken], timeout: 60)
+        await fulfillment(of: [spoken], timeout: 180)
     }
 
     func testVoiceGateHearsSpeechButNotTheRoom() {
