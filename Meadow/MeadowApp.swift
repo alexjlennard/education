@@ -6,12 +6,15 @@ struct MeadowApp: App {
     @StateObject private var store: ProgressStore
     @StateObject private var voice = Voice()
     @StateObject private var listener = Listener()
+    @StateObject private var log = LearningLog()
+    @Environment(\.scenePhase) private var phase
 
     init() {
         Self.registerFont()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-fresh") {
             ProgressStore.eraseSaved()
+            try? FileManager.default.removeItem(at: LearningLog.defaultFile)
         }
         #endif
         let store = ProgressStore()
@@ -27,6 +30,8 @@ struct MeadowApp: App {
                 .environmentObject(store)
                 .environmentObject(voice)
                 .environmentObject(listener)
+                .environmentObject(log)
+                .onChange(of: phase) { log.setAway(phase == .background) }
                 .preferredColorScheme(.light)
                 .tint(Palette.sageDeep)
                 .statusBarHidden()
@@ -90,18 +95,25 @@ struct RootView: View {
     @EnvironmentObject private var store: ProgressStore
     @State private var visit: Visit? = RootView.debugVisit
     @State private var activity: Activity?
+    @EnvironmentObject private var log: LearningLog
 
     var body: some View {
         ZStack {
             if let visit {
-                VisitView(visit: visit, progress: store.progress) { self.visit = nil }
+                VisitView(visit: visit, progress: store.progress) {
+                    log.end()
+                    self.visit = nil
+                }
                     .id(visit)
                     .transition(.opacity)
             } else if let activity {
-                activityView(activity) { self.activity = nil }
+                activityView(activity) {
+                    log.end()
+                    self.activity = nil
+                }
                     .transition(.opacity)
             } else {
-                HomeView(open: { visit = $0 }, play: { activity = $0 })
+                HomeView(open: open, play: play)
                     .transition(.opacity)
             }
         }
@@ -114,6 +126,22 @@ struct RootView: View {
                 store.progress.askedName = true
                 store.progress.askedListening = true
             })) { HelloView(asksName: !store.progress.askedName) }
+    }
+
+    private func open(_ next: Visit) {
+        let isReread = store.progress.stagesDone(next.lesson) > next.stage.rawValue
+        log.begin(next.isPractice ? "practice" : isReread ? "reread" : "lesson")
+        visit = next
+    }
+
+    private func play(_ next: Activity) {
+        switch next {
+        case .listening: log.begin("robin")
+        case .name: log.begin("name")
+        case .pond: log.begin("pond")
+        case .hunt: log.begin("hunt")
+        }
+        activity = next
     }
 
     @ViewBuilder

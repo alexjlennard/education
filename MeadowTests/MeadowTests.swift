@@ -387,6 +387,75 @@ final class MeadowTests: XCTestCase {
         XCTAssertTrue(progress.canPlay(.pond, on: "tue"))
     }
 
+    // MARK: How she learns
+
+    @MainActor
+    func testLearningLogTimesAnswersAndSurvivesSaving() throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var time = Date(timeIntervalSinceReferenceDate: 1000)
+        let log = LearningLog(file: file, now: { time })
+        log.show("find", sounds: ["s"])
+        log.begin("lesson")
+        log.plan(2)
+        log.show("find", sounds: ["s"])
+        time += 5
+        log.questionAsked()
+        time += 2
+        log.miss()
+        log.missed("s")
+        log.setAway(true)
+        time += 500
+        log.setAway(false)
+        time += 3
+        log.finishStep()
+        log.finishStep()
+        log.show("trace", sounds: ["t"])
+        time += 4
+        log.end()
+        XCTAssertEqual(log.sessions.count, 1)
+        let session = log.sessions[0]
+        XCTAssertEqual(session.seconds, 14)
+        XCTAssertFalse(session.isComplete)
+        XCTAssertEqual(session.steps.map(\.isFinished), [true, false])
+        XCTAssertEqual(session.steps[0].firstAnswer, 2)
+        XCTAssertEqual(session.steps[0].seconds, 10)
+        XCTAssertEqual(session.steps[0].missed, ["s"])
+        XCTAssertEqual(LearningLog(file: file).sessions, log.sessions)
+        let copy = try SavedCopy.read(SavedCopyFile(SavedCopy(progress: ReadingProgress(), learning: log.sessions)).data)
+        XCTAssertEqual(copy.learning, log.sessions)
+        log.restore([])
+        log.restore(copy.learning ?? [])
+        XCTAssertEqual(LearningLog(file: file).sessions, copy.learning)
+        log.erase()
+        XCTAssertTrue(LearningLog(file: file).sessions.isEmpty)
+    }
+
+    func testLearningSummaryLooksAtTheNextDay() {
+        let day = 86_400.0
+        func session(_ days: Double, _ steps: [(String, String, Bool)]) -> SessionRecord {
+            let start = Date(timeIntervalSinceReferenceDate: days * day + 43_200)
+            return SessionRecord(kind: "lesson", start: start, planned: steps.count, seconds: 120, steps: steps.map { game, sound, right in
+                StepRecord(game: game, sounds: [sound], start: start, missed: right ? [] : [sound], misses: right ? 0 : 1,
+                           firstAnswer: game == "trace" ? nil : 3, seconds: 8)
+            })
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let summary = LearningSummary([
+            session(0, [("trace", "s", true), ("find", "s", false), ("find", "s", true)]),
+            session(1, [("find", "s", false), ("pond", "s", true)]),
+            session(3, [("find", "s", true)]),
+        ], calendar: calendar)
+        XCTAssertEqual(summary.lasting["trace"], .init(right: 0, total: 1))
+        XCTAssertEqual(summary.lasting["pond"], .init(right: 1, total: 1))
+        XCTAssertEqual(summary.lasting["find"], .init(right: 1, total: 2))
+        XCTAssertEqual(summary.repetitions, ["s": 4])
+        XCTAssertEqual(summary.completed, .init(right: 3, total: 3))
+        XCTAssertEqual(summary.help["find"]?.misses, 2)
+        XCTAssertEqual(LearningSummary.middle(summary.minutes), 2)
+    }
+
     // MARK: Animals
 
     func testAnimalsMoveSmoothlyAndStayNearHome() {

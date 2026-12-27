@@ -150,6 +150,13 @@ final class MeadowUITests: XCTestCase {
         playVisit()
         water("68-perked-up")
         XCTAssertEqual(app.buttons["Next lesson"].label, "Next lesson")
+        // The visit was noted for the grown-ups.
+        element("Grown-ups").press(forDuration: 2.6)
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 25))
+        for _ in 0..<5 where !app.buttons["How she learns"].isHittable { app.swipeUp() }
+        app.buttons["How she learns"].tap()
+        XCTAssertTrue(app.staticTexts["Usual length"].waitForExistence(timeout: 10))
+        snap("69-how-she-learns")
     }
 
     func testStoryVisitBringsAnAnimal() {

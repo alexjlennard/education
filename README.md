@@ -48,7 +48,11 @@ If a grown-up turns it on, Meadow listens when it asks her to say something. In 
 
 ## Moving to a new device
 
-**Grown-ups > Settings > Save a copy** writes her name, her progress and your voice recordings to one file, wherever you choose. **Restore a copy** brings them back. Deleting the app erases everything in it, so save a copy first.
+**Grown-ups > Settings > Save a copy** writes her name, her progress, how she learns and your voice recordings to one file, wherever you choose. **Restore a copy** brings them back. Deleting the app erases everything in it, so save a copy first.
+
+## What it records
+
+Meadow notes how she learns: which games help a sound last to a later day, how long she stays focused, how many tries a sound takes, and how much help she needs. It is under **Grown-ups > How she learns**. It is only a record. Nothing in the app changes because of it, it stays on the device, and "Start over" erases it.
 
 ## How it stays calm
 

@@ -13,6 +13,8 @@ struct SavedCopy: Codable {
     var progress: ReadingProgress
     /// Letter sounds a grown-up recorded over the app's voice.
     var sounds: [String: Data] = [:]
+    /// Missing in copies made before Meadow noted how she learns.
+    var learning: [SessionRecord]?
 
     static func read(_ data: Data) throws -> SavedCopy {
         struct Label: Decodable { let version: Int }

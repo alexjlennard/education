@@ -64,6 +64,7 @@ struct GrownUpsView: View {
                     }
                 }
                 Section {
+                    NavigationLink("How she learns") { LearningView() }
                     NavigationLink("Settings") { SettingsView() }
                 }
             }
@@ -175,7 +176,80 @@ struct HelloView: View {
     }
 }
 
+/// What the learning record shows so far. It describes, and changes nothing.
+struct LearningView: View {
+    @EnvironmentObject private var log: LearningLog
+
+    var body: some View {
+        let summary = LearningSummary(log.sessions)
+        Form {
+            Section {
+                if let middle = LearningSummary.middle(summary.minutes) {
+                    LabeledContent("Usual length", value: length(middle))
+                    LabeledContent("Finished", value: share(summary.completed))
+                    LabeledContent("Right first time, screens 1 to 3", value: share(summary.byPosition[0]))
+                    LabeledContent("Screens 4 to 6", value: share(summary.byPosition[1]))
+                    LabeledContent("Screens 7 and later", value: share(summary.byPosition[2]))
+                } else {
+                    Text("Nothing recorded yet")
+                }
+            } header: {
+                Text("Focus")
+            } footer: {
+                Text("Meadow is only recording these for now. Nothing here changes her visits, and it all stays on this device. Give it a few weeks before reading much into it.")
+            }
+            Section {
+                rows(summary.lasting.sorted { $0.value.total > $1.value.total }.map { (LearningSummary.name(of: $0.key), share($0.value)) })
+            } header: {
+                Text("What helps a sound stick")
+            } footer: {
+                Text("After she practises a sound this way, how often she gets it right the first time on a later day. Most sounds are practised several ways in a day, and each one is counted.")
+            }
+            Section {
+                if let middle = LearningSummary.middle(summary.repetitions.values.map(Double.init)) {
+                    LabeledContent("Usual number of tries", value: middle.formatted(.number.precision(.fractionLength(0...1))))
+                }
+                rows(summary.repetitions.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map { ($0.key, "\($0.value)") })
+            } header: {
+                Text("Repetition")
+            } footer: {
+                Text("Tries at each sound before she first got it right the first time on a later day.")
+            }
+            Section {
+                rows(summary.help.sorted { $0.value.steps > $1.value.steps }.map { (LearningSummary.name(of: $0.key), help($0.value)) })
+            } header: {
+                Text("Help")
+            } footer: {
+                Text("For each kind of screen: wrong picks, times she asked to hear it again, and how long she usually thinks before her first answer.")
+            }
+        }
+        .navigationTitle("How she learns")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private func rows(_ items: [(String, String)]) -> some View {
+        if items.isEmpty { Text("Not enough yet") }
+        ForEach(items, id: \.0) { LabeledContent($0.0, value: $0.1) }
+    }
+
+    private func share(_ share: LearningSummary.Share) -> String {
+        share.total == 0 ? "Not yet" : "\(share.right) of \(share.total)"
+    }
+
+    private func length(_ minutes: Double) -> String {
+        let seconds = Int((minutes * 60).rounded())
+        return seconds < 60 ? "\(seconds) sec" : "\(seconds / 60) min \(seconds % 60) sec"
+    }
+
+    private func help(_ help: LearningSummary.Help) -> String {
+        let thinking = LearningSummary.middle(help.firstAnswers).map { ", \(Int($0.rounded())) sec" } ?? ""
+        return "\(help.misses) wrong, \(help.replays) again\(thinking)"
+    }
+}
+
 struct SettingsView: View {
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
     @State private var confirmReset = false
@@ -275,6 +349,7 @@ struct SettingsView: View {
                 fresh.listens = store.progress.listens
                 fresh.askedListening = true
                 store.progress = fresh
+                log.erase()
             }
         } message: {
             Text("Her name and your voice recordings are kept.")
@@ -292,6 +367,7 @@ struct SettingsView: View {
 struct SavedCopySection: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
+    @EnvironmentObject private var log: LearningLog
     @State private var file: SavedCopyFile?
     @State private var isSaving = false
     @State private var isOpening = false
@@ -326,7 +402,7 @@ struct SavedCopySection: View {
     }
 
     private func save() {
-        guard let made = try? SavedCopyFile(SavedCopy(progress: store.progress, sounds: voice.savedRecordings())) else {
+        guard let made = try? SavedCopyFile(SavedCopy(progress: store.progress, sounds: voice.savedRecordings(), learning: log.sessions)) else {
             return tell("The copy couldn't be made.")
         }
         file = made
@@ -347,6 +423,7 @@ struct SavedCopySection: View {
 
     private func restore(_ copy: SavedCopy) {
         voice.restore(copy.sounds)
+        log.restore(copy.learning ?? [])
         store.progress = copy.progress
         store.progress.askedName = true
         store.progress.askedListening = true

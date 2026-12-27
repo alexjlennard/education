@@ -152,12 +152,23 @@ extension View {
                 guard !asked.wrappedValue, (try? await Task.sleep(for: .seconds(15))) != nil else { return }
                 asked.wrappedValue = true
             }
+            .background(AskedNote(asked: asked.wrappedValue))
     }
 
     /// Lets a tap that lands just outside still count.
     func easyToTap(_ margin: CGFloat) -> some View { padding(margin).contentShape(Rectangle()) }
 
     func drift(_ kind: Drift.Kind, seed: Int = 0) -> some View { modifier(Drift(kind: kind, seed: seed)) }
+}
+
+/// Notes when a question has been said, so her thinking time starts there.
+private struct AskedNote: View {
+    let asked: Bool
+    @EnvironmentObject private var log: LearningLog
+
+    var body: some View {
+        Color.clear.onChange(of: asked) { if asked { log.questionAsked() } }
+    }
 }
 
 /// Shows that the app is listening. The ring swells with her voice.

@@ -16,6 +16,7 @@ struct VisitView: View {
     let close: () -> Void
 
     @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @State private var start: Start
     @State private var index = 0
@@ -62,6 +63,7 @@ struct VisitView: View {
                         stepView(start.steps[index], width: min(geo.size.width - 40, 920))
                             .frame(maxWidth: 920, maxHeight: .infinity)
                             .frame(maxWidth: .infinity)
+                            .onAppear { note(start.steps[index]) }
                             .id(index)
                             .transition(.opacity)
                         bed(height: ground, k: k)
@@ -77,7 +79,23 @@ struct VisitView: View {
             .animation(.easeInOut(duration: 0.4), value: index)
             .animation(.easeInOut(duration: 0.4), value: ready)
         }
+        .onAppear { log.plan(start.steps.count) }
         .onDisappear { voice.stop() }
+    }
+
+    private func note(_ step: Step) {
+        switch step {
+        case .seed: log.show("seed")
+        case .meet(let g): log.show("meet", sounds: [g])
+        case .trace(let g): log.show("trace", sounds: [g])
+        case .find(let target, _): log.show("find", sounds: [target])
+        case .starts(let word, _): log.show("starts", sounds: [word.graphemes[0]], word: word.text)
+        case .blend(let word): log.show("blend", sounds: word.graphemes, word: word.text)
+        case .match(let word, _): log.show("match", sounds: word.graphemes, word: word.text)
+        case .build(let word, _): log.show("build", sounds: word.graphemes, word: word.text)
+        case .heart(let word): log.show("heart", word: word)
+        case .page(let page): log.show("page", word: page.text)
+        }
     }
 
     private var seed: Int { store.progress.seeds[visit.lesson] ?? 0 }
@@ -103,10 +121,14 @@ struct VisitView: View {
     private func stepView(_ step: Step, width: CGFloat) -> some View {
         let allow = { ready = true }
         let done = {
+            log.finishStep()
             ready = true
             solved = index + 1
         }
-        let answer: (String, Bool) -> Void = { store.progress.recordAnswer($0, firstTry: $1) }
+        let answer: (String, Bool) -> Void = {
+            store.progress.recordAnswer($0, firstTry: $1)
+            if !$1 { log.missed($0) }
+        }
         switch step {
         case .seed:
             SeedView(plant: Plant.all[visit.lesson], chosen: store.progress.seeds[visit.lesson]) {

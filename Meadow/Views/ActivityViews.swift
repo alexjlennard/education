@@ -73,6 +73,7 @@ struct ActivityEnd: View {
 struct ListeningView: View {
     let visit: Int
     let close: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var store: ProgressStore
     @State private var steps: [ListeningGames.Step]
     @State private var index = 0
@@ -91,12 +92,19 @@ struct ListeningView: View {
                 if index < steps.count {
                     Group {
                         switch steps[index] {
-                        case .beats(let beats): BeatsView(beats: beats) { ready = true }
+                        case .beats(let beats):
+                            BeatsView(beats: beats) {
+                                log.finishStep()
+                                ready = true
+                            }
+                            .onAppear { log.show("beats", word: beats.word) }
                         case .choose(let kind, let prompt, let target, let options):
                             ChoosePictureView(kind: kind, prompt: prompt, target: target, options: options, width: size.width) {
                                 store.progress.recordListening(kind, firstTry: $0)
+                                log.finishStep()
                                 ready = true
                             }
+                            .onAppear { log.show(kind.rawValue, word: target) }
                         }
                     }
                     .id(index)
@@ -108,6 +116,7 @@ struct ListeningView: View {
             }
             .animation(.easeInOut(duration: 0.4), value: index)
         }
+        .onAppear { log.plan(steps.count) }
     }
 
     private func advance() {
@@ -121,6 +130,7 @@ struct ListeningView: View {
 struct BeatsView: View {
     let beats: ListeningGames.Beats
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var tapped = 0
@@ -128,7 +138,10 @@ struct BeatsView: View {
 
     var body: some View {
         VStack(spacing: 32 * k) {
-            Button { voice.say(asked ? [.text(beats.word)] : question) } label: { PictureCard(picture: beats.word, size: 170 * k) }
+            Button {
+                log.replay()
+                voice.say(asked ? [.text(beats.word)] : question)
+            } label: { PictureCard(picture: beats.word, size: 170 * k) }
                 .buttonStyle(QuietPress())
                 .accessibilityLabel("Hear it again")
             HStack(spacing: 18 * k) {
@@ -175,6 +188,7 @@ struct ChoosePictureView: View {
     let width: CGFloat
     /// Called once, with whether her first try was right.
     let answer: (Bool) -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var named: String?
@@ -186,7 +200,10 @@ struct ChoosePictureView: View {
         let count = CGFloat(options.count)
         let card = min(170 * k, (width - 16 * (count - 1)) / count)
         VStack(spacing: 44 * k) {
-            Button { voice.say(asked ? question : names + question) } label: {
+            Button {
+                log.replay()
+                voice.say(asked ? question : names + question)
+            } label: {
                 if kind == .rhyme {
                     PictureCard(picture: ListeningGames.picture(for: prompt), size: 150 * k, fill: Palette.sky)
                 } else {
@@ -245,6 +262,7 @@ struct ChoosePictureView: View {
         named = nil
         guard option == target else {
             tried.insert(option)
+            log.miss()
             asked = false
             let why: [Voice.Part] = kind == .first
                 ? [.text(option), .line(.startsWith), .sound(ListeningGames.firstSound(option))] : [.text(option)]
@@ -269,6 +287,7 @@ struct NameView: View {
     let letters: [NameLetter]
     let close: () -> Void
     @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @State private var tray: [Int]
     /// How many letters she has heard, then how many she has placed.
@@ -321,7 +340,11 @@ struct NameView: View {
             .animation(.easeInOut(duration: 0.3), value: heard)
             .animation(.easeInOut(duration: 0.3), value: placed)
         }
-        .onAppear { voice.say([.pause(0.4), .line(.nameSounds), .pause(0.3)] + sound(0)) }
+        .onAppear {
+            log.plan(1)
+            log.show("name", sounds: letters.compactMap(\.sound))
+            voice.say([.pause(0.4), .line(.nameSounds), .pause(0.3)] + sound(0))
+        }
     }
 
     private func sound(_ i: Int) -> [Voice.Part] { letters[i].sound.map { [.sound($0)] } ?? [] }
@@ -339,12 +362,16 @@ struct NameView: View {
         guard !complete else { return }
         guard letters[i].text == letters[placed.count].text else {
             misses += 1
+            log.miss()
+            if misses == 2 { log.hint() }
             voice.say(sound(i))
             return
         }
         misses = 0
+        log.answered()
         placed.append(i)
         guard complete else { return voice.say(sound(i)) }
+        log.finishStep()
         store.progress.nameBuilt = true
         voice.play(.grow)
         voice.say(sound(i) + [.pause(0.6)] + letters.indices.flatMap { sound($0) } + [.pause(0.3), .line(.yourName)])
@@ -382,6 +409,7 @@ struct PondView: View {
     struct Round { let target: String; let options: [String] }
 
     let close: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var store: ProgressStore
     @State private var rounds: [Round]
     @State private var index = 0
@@ -413,8 +441,11 @@ struct PondView: View {
                 if index < rounds.count {
                     PondRound(round: rounds[index], size: size) {
                         store.progress.recordAnswer(rounds[index].target, firstTry: $0)
+                        if !$0 { log.missed(rounds[index].target) }
+                        log.finishStep()
                         ready = true
                     }
+                    .onAppear { log.show("pond", sounds: [rounds[index].target]) }
                     .id(index)
                     .transition(.opacity)
                 } else {
@@ -423,6 +454,7 @@ struct PondView: View {
             }
             .animation(.easeInOut(duration: 0.4), value: index)
         }
+        .onAppear { log.plan(rounds.count) }
     }
 
     private func advance() {
@@ -438,6 +470,7 @@ private struct PondRound: View {
     let round: PondView.Round
     let size: CGSize
     let answer: (Bool) -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var tried: Set<String> = []
@@ -447,7 +480,10 @@ private struct PondRound: View {
     var body: some View {
         let fish = min(size.width * 0.44, 230 * k, size.height * 0.34)
         VStack(spacing: 20 * k) {
-            RoundButton(icon: "ear", label: "Hear it again", size: 80 * k) { voice.say(asked ? clue : question) }
+            RoundButton(icon: "ear", label: "Hear it again", size: 80 * k) {
+                log.replay()
+                voice.say(asked ? clue : question)
+            }
             ZStack {
                 RoundedRectangle(cornerRadius: 60 * k).fill(Color(hex: "#a9c4ca"))
                     .overlay(RoundedRectangle(cornerRadius: 60 * k).stroke(Color(hex: "#d6c8a4"), lineWidth: 8 * k))
@@ -490,6 +526,7 @@ private struct PondRound: View {
             answer(tried.isEmpty)
         } else {
             tried.insert(option)
+            log.miss()
             asked = false
             voice.say([.line(.thatSays), .sound(option), .pause(0.5)] + question)
         }
@@ -522,6 +559,7 @@ struct HuntView: View {
     struct Round { let word: Word; let options: [Word] }
 
     let close: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
     @State private var rounds: [Round]
@@ -565,7 +603,11 @@ struct HuntView: View {
         ActivityScreen(ready: ready, next: advance, leave: close) { size in
             ZStack {
                 if index < rounds.count {
-                    HuntRound(round: rounds[index], size: size) { ready = true }
+                    HuntRound(round: rounds[index], size: size) {
+                        log.finishStep()
+                        ready = true
+                    }
+                        .onAppear { log.show("hunt", sounds: rounds[index].word.graphemes, word: rounds[index].word.text) }
                         .id(index)
                         .transition(.opacity)
                 } else {
@@ -578,6 +620,7 @@ struct HuntView: View {
             }
             .animation(.easeInOut(duration: 0.4), value: index)
         }
+        .onAppear { log.plan(rounds.count) }
     }
 
     private func advance() {
@@ -591,6 +634,7 @@ private struct HuntRound: View {
     let round: HuntView.Round
     let size: CGSize
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var tried: Set<Word> = []
@@ -600,7 +644,11 @@ private struct HuntRound: View {
     var body: some View {
         let cell = min(size.width / 2, 250 * k, size.height * 0.33)
         VStack(spacing: 24 * k) {
-            Button { if asked { voice.say(sounds) } } label: {
+            Button {
+                guard asked else { return }
+                log.replay()
+                voice.say(sounds)
+            } label: {
                 Text(round.word.text)
                     .font(.reading(76 * k))
                     .foregroundStyle(Palette.ink)
@@ -650,6 +698,7 @@ private struct HuntRound: View {
             done()
         } else {
             tried.insert(option)
+            log.miss()
             voice.say([.text(option.text), .pause(0.6)] + sounds)
         }
     }

@@ -5,6 +5,7 @@ import SwiftUI
 struct MeetView: View {
     let grapheme: String
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @EnvironmentObject private var listener: Listener
     @State private var turn: Task<Void, Never>?
@@ -16,6 +17,7 @@ struct MeetView: View {
             Button {
                 guard asked else { return }
                 turn?.cancel()
+                log.replay()
                 voice.say(.sound(grapheme), .then { herTurn() })
             } label: { LetterTile(text: grapheme, size: 220 * k) }
                 .buttonStyle(QuietPress())
@@ -169,6 +171,7 @@ struct FindView: View {
     let word: Word?
     let answer: (String, Bool) -> Void
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var tried: Set<String> = []
@@ -216,7 +219,10 @@ struct FindView: View {
         (word == nil ? [.line(.which)] + clue : clue + [.pause(0.3), .line(.starts)]) + [.then { asked = true }]
     }
 
-    private func hearAgain() { voice.say(asked ? clue : question) }
+    private func hearAgain() {
+        log.replay()
+        voice.say(asked ? clue : question)
+    }
 
     private func choose(_ option: String) {
         if option == target {
@@ -226,6 +232,7 @@ struct FindView: View {
             done()
         } else {
             tried.insert(option)
+            log.miss()
             asked = false
             voice.say([.line(.thatSays), .sound(option), .pause(0.5)] + question)
         }

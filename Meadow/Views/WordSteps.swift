@@ -6,6 +6,7 @@ struct BlendView: View {
     let word: Word
     let width: CGFloat
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var current: Int?
@@ -53,7 +54,10 @@ struct BlendView: View {
             .overlay(alignment: .bottom) {
                 if touched.isEmpty { SlideHint(distance: (tile + 8) * CGFloat(word.graphemes.count - 1)).offset(y: 34) }
             }
-            RoundButton(icon: "ear", label: "Hear the word", filled: !revealed, size: 80 * k, action: reveal)
+            RoundButton(icon: "ear", label: "Hear the word", filled: !revealed, size: 80 * k) {
+                log.replay()
+                reveal()
+            }
                 .opacity(touched.count == word.graphemes.count ? 1 : 0)
                 .disabled(touched.count != word.graphemes.count)
             if listener.isOn { ListeningEar() }
@@ -71,7 +75,10 @@ struct BlendView: View {
             guard (try? await Task.sleep(for: .seconds(0.7))) != nil else { return }
             let result = await listener.hear(word.text, for: 8)
             guard !Task.isCancelled, !revealed else { return }
-            if result.match == .exact { store.progress.readAloud[word.text, default: 0] += 1 }
+            if result.match == .exact {
+                store.progress.readAloud[word.text, default: 0] += 1
+                log.readAloud()
+            }
             reveal(after: result.match == .none ? result.recording : nil)
         }
     }
@@ -119,6 +126,7 @@ struct BuildView: View {
     let width: CGFloat
     let answer: (String, Bool) -> Void
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var used: [Int] = []
@@ -135,7 +143,10 @@ struct BuildView: View {
                 if complete, !word.picture.isEmpty {
                     Art(word.picture).transition(.opacity)
                 } else {
-                    RoundButton(icon: "ear", label: "Hear it again", size: 88 * k) { voice.say(asked ? [.text(word.text)] : question) }
+                    RoundButton(icon: "ear", label: "Hear it again", size: 88 * k) {
+                        log.replay()
+                        voice.say(asked ? [.text(word.text)] : question)
+                    }
                 }
             }
             .frame(height: 110 * k)
@@ -181,9 +192,12 @@ struct BuildView: View {
         let wanted = word.graphemes[used.count]
         guard tray[i] == wanted else {
             misses += 1
+            log.miss()
+            if misses == 2 { log.hint() }
             voice.say(.line(.thatSays), .sound(tray[i]), .pause(0.4), .text(word.text))
             return
         }
+        log.answered()
         answer(wanted, misses == 0)
         misses = 0
         used.append(i)
@@ -228,6 +242,7 @@ struct MatchView: View {
     let options: [Word]
     let width: CGFloat
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var tried: Set<Word> = []
@@ -239,6 +254,7 @@ struct MatchView: View {
         VStack(spacing: 48 * k) {
             Button {
                 guard asked else { return }
+                log.replay()
                 voice.say(word.graphemes.map { .sound($0) })
             } label: {
                 Text(word.text)
@@ -278,6 +294,7 @@ struct MatchView: View {
             done()
         } else {
             tried.insert(option)
+            log.miss()
             // Name what she tapped, then sound out the word with her.
             voice.say([.text(option.text), .pause(0.6)] + word.graphemes.map { .sound($0) })
         }
@@ -335,6 +352,7 @@ struct PageView: View {
     let page: Page
     let hearts: Set<String>
     let done: () -> Void
+    @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var opened = false
@@ -401,6 +419,7 @@ struct PageView: View {
             }
             guard !Task.isCancelled, !opened, read.contains(line.count - 1), Double(read.count) >= Double(line.count) * 0.7 else { return }
             for i in read { store.progress.readAloud[line[i], default: 0] += 1 }
+            log.readAloud()
             openLeaves()
         }
     }
@@ -409,6 +428,7 @@ struct PageView: View {
     private func help(_ raw: String) {
         guard asked else { return }
         turn?.cancel()
+        log.replay()
         let word = raw.trimmingCharacters(in: .punctuationCharacters)
         if hearts.contains(word.lowercased()) {
             voice.say(.text(word), .then { listen() })
