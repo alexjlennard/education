@@ -24,7 +24,7 @@ struct GrownUpsView: View {
                 } header: {
                     Text("Her level")
                 } footer: {
-                    Text("Start at the first lesson with letters she doesn't know. Each lesson takes two or three short visits, on whatever days suit you.")
+                    Text("If she knows letter names but can't read short words yet, start at lesson 1, which teaches their sounds. Each lesson takes two or three short visits, on whatever days suit you.")
                 }
                 Section("Comfort") {
                     Toggle("Soft sounds", isOn: $store.progress.softSounds)

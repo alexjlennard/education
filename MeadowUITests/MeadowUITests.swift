@@ -29,6 +29,8 @@ final class MeadowUITests: XCTestCase {
     }
 
     /// Answers whatever is on screen until the watering can appears.
+    private var heardAWord = false
+
     private func playVisit() {
         for _ in 0..<16 {
             Thread.sleep(forTimeInterval: 0.6)
@@ -47,8 +49,13 @@ final class MeadowUITests: XCTestCase {
                 snap("08-match")
                 app.buttons["Right picture"].tap()
             } else if element("Sound tiles").exists {
+                snap("06-slide-hint")
                 drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
-                app.buttons["Hear the word"].tap()
+                snap("07-blend-waiting")
+                // The first time, wait for the word to be said without the ear being tapped.
+                if heardAWord { app.buttons["Hear the word"].tap() }
+                heardAWord = true
+                XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 12))
                 snap("07-blend")
             } else if app.buttons["Picture"].exists {
                 snap("11-page-covered")

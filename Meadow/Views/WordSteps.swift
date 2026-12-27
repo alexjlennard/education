@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Slide a finger under the word. Each letter says its sound as she passes it.
+/// Slide a finger along the word. Each letter says its sound as she passes it.
+/// Then she has a moment to say the word herself before she hears it.
 struct BlendView: View {
     let word: Word
     let width: CGFloat
@@ -9,7 +10,10 @@ struct BlendView: View {
     @Environment(\.roomScale) private var k
     @State private var current: Int?
     @State private var touched: Set<Int> = []
+    @State private var lifted = false
     @State private var revealed = false
+
+    private var waiting: Bool { lifted && !revealed && touched.count == word.graphemes.count }
 
     private var tile: CGFloat { min(130 * k, (width - 8 * CGFloat(word.graphemes.count - 1)) / CGFloat(word.graphemes.count)) }
 
@@ -28,22 +32,36 @@ struct BlendView: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { touch(Int(($0.location.x / (tile + 8)).rounded(.down))) }
-                    .onEnded { _ in current = nil })
+                    .onChanged {
+                        lifted = false
+                        touch(Int(($0.location.x / (tile + 8)).rounded(.down)))
+                    }
+                    .onEnded { _ in
+                        current = nil
+                        lifted = true
+                    })
             .accessibilityElement()
             .accessibilityLabel(word.graphemes.joined(separator: ", "))
             .accessibilityIdentifier("Sound tiles")
             .accessibilityAction {
                 touched = Set(word.graphemes.indices)
+                lifted = true
                 voice.say(word.graphemes.map { .sound($0) })
             }
-            RoundButton(icon: "ear", label: "Hear the word", size: 80 * k, action: reveal)
+            .overlay(alignment: .bottom) {
+                if touched.isEmpty { SlideHint(distance: (tile + 8) * CGFloat(word.graphemes.count - 1)).offset(y: 34) }
+            }
+            RoundButton(icon: "ear", label: "Hear the word", filled: !revealed, size: 80 * k, action: reveal)
                 .opacity(touched.count == word.graphemes.count ? 1 : 0)
                 .disabled(touched.count != word.graphemes.count)
         }
         .animation(.easeInOut(duration: 0.4), value: revealed)
         .animation(.easeInOut(duration: 0.25), value: touched)
         .onAppear { voice.say(.pause(0.4), .line(.blend)) }
+        .task(id: waiting) {
+            guard waiting, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            reveal()
+        }
     }
 
     private func touch(_ i: Int) {
@@ -57,6 +75,25 @@ struct BlendView: View {
         revealed = true
         voice.say(.text(word.text))
         done()
+    }
+}
+
+/// A dot that drifts slowly under the letters to show which way to slide.
+private struct SlideHint: View {
+    let distance: CGFloat
+    @EnvironmentObject private var store: ProgressStore
+    @State private var moved = false
+
+    var body: some View {
+        Circle().fill(Palette.sageDeep.opacity(0.55))
+            .frame(width: 18, height: 18)
+            .offset(x: moved ? distance / 2 : -distance / 2)
+            .onAppear {
+                guard Drift.allowed, store.progress.gentleMovement else { return }
+                withAnimation(.easeInOut(duration: 2.2).delay(0.6).repeatForever(autoreverses: false)) { moved = true }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
