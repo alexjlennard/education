@@ -202,6 +202,8 @@ final class MeadowUITests: XCTestCase {
                 drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
                 XCTAssertTrue(element("Listening").waitForExistence(timeout: 10))
                 snap("61-listening-to-a-word")
+            } else if app.buttons["Right tile"].exists {
+                pick(app.buttons["Right tile"])
             } else if app.buttons["Right picture"].exists {
                 pick(app.buttons["Right picture"])
             }

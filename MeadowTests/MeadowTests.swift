@@ -240,6 +240,9 @@ final class MeadowTests: XCTestCase {
                 progress.finishListening(visit, on: "day")
                 order.append("L")
             } else if let visit = progress.nextVisit(in: curriculum) {
+                for g in curriculum.lessons[visit.lesson].graphemes {
+                    for _ in 0..<3 { progress.recordAnswer(g, firstTry: true) }
+                }
                 progress.finish(visit, on: "day")
                 order.append(visit.stage == .words ? "w" : "s")
             }
