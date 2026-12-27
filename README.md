@@ -13,19 +13,32 @@ You need a Mac with Xcode 16 or later, and iOS 17 or later on the device.
 1. Clone this repository and open `Meadow.xcodeproj`.
 2. Select the Meadow target, open Signing & Capabilities, and choose your Apple ID under Team.
 3. Plug in the device, choose it at the top of the window, and press Run.
-4. In the app, hold **Grown-ups** for two seconds and choose her starting lesson.
+4. The app asks for her first name once, for the sign in the meadow. It stays on the device.
+5. Hold **Grown-ups** for two seconds to see how she is doing, get an idea to try away from the screen, or change the settings.
 
 With a free Apple ID the app stops opening after 7 days, and you press Run again. A paid developer account extends that to a year.
 
 ## How it teaches
 
-There are 20 lessons. Each grows one plant over two or three short visits:
+**Listening first.** Eight short visits with the robin come before and between the first lessons. They have no letters in them: she taps the beats in a word, picks the picture that starts with a sound, finds rhymes, and guesses a word said very slowly. She plays the slow words before she is asked to blend letters. Each visit adds a blossom to the robin's tree.
+
+**Then letters and words.** There are 20 lessons. Each grows one plant over two or three short visits:
 
 1. **Sounds:** choose a seed, meet one to three letters, trace each one so a vine grows along it, and pick letters out by ear.
 2. **Words:** slide a finger under a word to blend it, read a word and find its picture, then build words from letters.
 3. **Story:** read about five lines made only of letters already taught, plus a few "heart words" such as *the*. Leaves part to show the picture once she has read the line.
 
 Every answer grows the plant a little, and at the end she waters it. When a plant is fully grown, an animal moves into the meadow. Tapping a plant reads its story again. Letters she misses come back in later visits.
+
+## What else is in the meadow
+
+Everything here practises reading, and most of it rests after two goes a day.
+
+- **Her sign:** she hears the sound of each letter in her own name, then puts the letters on the sign.
+- **The pond:** she catches the fish whose letter makes the sound she hears. Letters she has missed come first. Each go opens a water lily.
+- **The word hunt:** she reads a word, finds the thing in the long grass, and keeps one to place in the meadow, where it wears its word as a label.
+
+The listening words are in `Meadow/Resources/listening.json`.
 
 ## How it stays calm
 
