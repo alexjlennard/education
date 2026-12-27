@@ -3,11 +3,13 @@ import SwiftUI
 /// One short visit. She moves on when she presses the arrow, never on a timer.
 struct VisitView: View {
     let visit: Visit
-    let steps: [Step]
     let close: () -> Void
 
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
+    /// Kept as state: the view is rebuilt whenever progress is saved, and the
+    /// shuffled letters must not change under her finger.
+    @State private var steps: [Step]
     @State private var index = 0
     @State private var ready = false
 
@@ -15,7 +17,7 @@ struct VisitView: View {
         self.visit = visit
         self.close = close
         var rng = SystemRandomNumberGenerator()
-        steps = VisitPlan(curriculum: .shared, progress: progress).steps(for: visit, using: &rng)
+        _steps = State(initialValue: VisitPlan(curriculum: .shared, progress: progress).steps(for: visit, using: &rng))
     }
 
     var body: some View {
@@ -26,7 +28,7 @@ struct VisitView: View {
                     VStack(spacing: 0) {
                         topBar
                         stepView(steps[index], size: geo.size)
-                            .frame(maxWidth: 760, maxHeight: .infinity)
+                            .frame(maxWidth: 920, maxHeight: .infinity)
                             .frame(maxWidth: .infinity)
                             .id(index)
                             .transition(.opacity)
@@ -42,6 +44,7 @@ struct VisitView: View {
                         .transition(.opacity)
                 }
             }
+            .environment(\.roomScale, min(geo.size.width, geo.size.height) > 700 ? 1.5 : 1)
             .animation(.easeInOut(duration: 0.4), value: index)
             .animation(.easeInOut(duration: 0.4), value: ready)
         }
@@ -72,9 +75,9 @@ struct VisitView: View {
         case .meet(let g): MeetView(grapheme: g, done: done)
         case .trace(let g): TraceView(grapheme: g, done: done)
         case .find(let target, let options): FindView(target: target, options: options, answer: answer, done: done)
-        case .blend(let word): BlendView(word: word, width: min(size.width - 40, 760), done: done)
+        case .blend(let word): BlendView(word: word, width: min(size.width - 40, 920), done: done)
         case .build(let word, let tray):
-            BuildView(word: word, tray: tray, width: min(size.width - 40, 760), answer: answer, done: done)
+            BuildView(word: word, tray: tray, width: min(size.width - 40, 920), answer: answer, done: done)
         case .heart(let word): HeartView(word: word, done: done)
         case .page(let page):
             PageView(page: page, hearts: Curriculum.shared.heartWords(through: visit.lesson), done: done)

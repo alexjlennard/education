@@ -20,6 +20,16 @@ enum Palette {
     ]
 }
 
+private struct RoomScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+
+extension EnvironmentValues {
+    /// Everything in a visit is drawn larger on an iPad.
+    var roomScale: CGFloat {
+        get { self[RoomScaleKey.self] }
+        set { self[RoomScaleKey.self] = newValue }
+    }
+}
+
 extension Font {
     /// Andika is drawn for new readers: a and g look the way children write them.
     static func reading(_ size: CGFloat) -> Font { .custom("Andika", fixedSize: size) }
@@ -65,6 +75,7 @@ struct LetterTile: View {
             .foregroundStyle(Palette.ink)
             .minimumScaleFactor(0.5)
             .lineLimit(1)
+            .offset(y: -size * 0.05)
             .frame(width: size, height: size)
             .background(RoundedRectangle(cornerRadius: size * 0.2).fill(fill))
             .overlay(RoundedRectangle(cornerRadius: size * 0.2).stroke(Palette.line, lineWidth: 1.5))

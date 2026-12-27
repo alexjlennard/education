@@ -114,7 +114,7 @@ struct PlantView: View {
     var body: some View {
         Canvas { context, size in
             let w = size.width, h = size.height
-            let ground = CGPoint(x: w / 2, y: h * 0.9)
+            let ground = CGPoint(x: w / 2, y: h * 0.78)
             let growth = of == 0 ? 0 : CGFloat(min(stage, of)) / CGFloat(of)
 
             if isNext {
@@ -124,9 +124,15 @@ struct PlantView: View {
             context.fill(
                 Path(ellipseIn: CGRect(x: w * 0.38, y: ground.y - h * 0.05, width: w * 0.24, height: h * 0.08)),
                 with: .color(Palette.clay.opacity(isNext || stage > 0 ? 0.9 : 0.35)))
+            if stage == 0, isNext {
+                // A seed, waiting.
+                context.fill(
+                    Path(ellipseIn: CGRect(x: w * 0.43, y: h * 0.42, width: w * 0.14, height: h * 0.2)),
+                    with: .color(Palette.sageDeep))
+            }
             guard growth > 0 else { return }
 
-            let top = CGPoint(x: w / 2 + w * 0.04 * CGFloat(kind % 3 - 1), y: ground.y - h * (0.15 + 0.4 * growth))
+            let top = CGPoint(x: w / 2 + w * 0.04 * CGFloat(kind % 3 - 1), y: ground.y - h * (0.12 + 0.34 * growth))
             var stem = Path()
             stem.move(to: ground)
             stem.addQuadCurve(to: top, control: CGPoint(x: w * 0.47, y: (ground.y + top.y) / 2))

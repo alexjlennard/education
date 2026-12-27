@@ -23,6 +23,7 @@ struct MeadowApp: App {
                 .environmentObject(voice)
                 .preferredColorScheme(.light)
                 .tint(Palette.sageDeep)
+                .statusBarHidden()
         }
     }
 

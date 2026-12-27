@@ -4,17 +4,18 @@ struct MeetView: View {
     let grapheme: String
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
 
     var body: some View {
         VStack(spacing: 28) {
-            Button(action: speak) { LetterTile(text: grapheme, size: 240) }
+            Button(action: speak) { LetterTile(text: grapheme, size: 240 * k) }
                 .buttonStyle(QuietPress())
                 .accessibilityLabel("Hear the sound \(grapheme)")
                 .accessibilityIdentifier("Letter")
             if grapheme.count == 1 {
                 // Her stories use capitals, so show the big one quietly alongside.
                 Text(grapheme.uppercased())
-                    .font(.reading(54))
+                    .font(.reading(54 * k))
                     .foregroundStyle(Palette.inkSoft)
                     .accessibilityLabel("Capital \(grapheme)")
             }
@@ -34,6 +35,7 @@ struct TraceView: View {
     let grapheme: String
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
     @State private var strokes: [[CGPoint]] = []
     @State private var drawing = false
 
@@ -42,7 +44,7 @@ struct TraceView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 36).fill(Palette.card)
                 Text(grapheme)
-                    .font(.reading(grapheme.count > 1 ? 190 : 260))
+                    .font(.reading((grapheme.count > 1 ? 190 : 260) * k))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .foregroundStyle(Palette.line.opacity(0.7))
@@ -54,11 +56,11 @@ struct TraceView: View {
                         if stroke.count == 1 { path.addLine(to: first) }
                         stroke.dropFirst().forEach { path.addLine(to: $0) }
                         context.stroke(path, with: .color(Palette.sageDeep),
-                                       style: StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round))
+                                       style: StrokeStyle(lineWidth: 16 * k, lineCap: .round, lineJoin: .round))
                     }
                 }
             }
-            .frame(maxWidth: 420, maxHeight: 420)
+            .frame(maxWidth: 420 * k, maxHeight: 420 * k)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -93,16 +95,17 @@ struct FindView: View {
     let answer: (String, Bool) -> Void
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
     @State private var tried: Set<String> = []
     @State private var found = false
 
     var body: some View {
-        VStack(spacing: 56) {
-            RoundButton(icon: "ear", label: "Hear it again", size: 96, action: ask)
+        VStack(spacing: 56 * k) {
+            RoundButton(icon: "ear", label: "Hear it again", size: 96 * k, action: ask)
             HStack(spacing: 16) {
                 ForEach(options, id: \.self) { option in
                     Button { choose(option) } label: {
-                        LetterTile(text: option, size: 104,
+                        LetterTile(text: option, size: 104 * k,
                                    fill: found && option == target ? Palette.sage : Palette.card,
                                    faded: tried.contains(option) || (found && option != target))
                     }

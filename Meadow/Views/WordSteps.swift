@@ -6,18 +6,19 @@ struct BlendView: View {
     let width: CGFloat
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
     @State private var current: Int?
     @State private var touched: Set<Int> = []
     @State private var revealed = false
 
-    private var tile: CGFloat { min(130, (width - 8 * CGFloat(word.graphemes.count - 1)) / CGFloat(word.graphemes.count)) }
+    private var tile: CGFloat { min(130 * k, (width - 8 * CGFloat(word.graphemes.count - 1)) / CGFloat(word.graphemes.count)) }
 
     var body: some View {
         VStack(spacing: 36) {
             ZStack {
-                if revealed, !word.picture.isEmpty { SoftPicture(picture: word.picture, size: 110).transition(.opacity) }
+                if revealed, !word.picture.isEmpty { SoftPicture(picture: word.picture, size: 110 * k).transition(.opacity) }
             }
-            .frame(height: 140)
+            .frame(height: 140 * k)
             HStack(spacing: 8) {
                 ForEach(word.graphemes.indices, id: \.self) { i in
                     LetterTile(text: word.graphemes[i], size: tile,
@@ -36,7 +37,7 @@ struct BlendView: View {
                 touched = Set(word.graphemes.indices)
                 voice.say(word.graphemes.map { .sound($0) })
             }
-            RoundButton(icon: "ear", label: "Hear the word", size: 80, action: reveal)
+            RoundButton(icon: "ear", label: "Hear the word", size: 80 * k, action: reveal)
                 .opacity(touched.count == word.graphemes.count ? 1 : 0)
                 .disabled(touched.count != word.graphemes.count)
         }
@@ -67,6 +68,7 @@ struct BuildView: View {
     let answer: (String, Bool) -> Void
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
     @State private var used: [Int] = []
     @State private var misses = 0
 
@@ -74,16 +76,16 @@ struct BuildView: View {
 
     var body: some View {
         let count = word.graphemes.count
-        let box = min(104, (width - 8 * CGFloat(count - 1)) / CGFloat(count))
+        let box = min(104 * k, (width - 8 * CGFloat(count - 1)) / CGFloat(count))
         VStack(spacing: 32) {
             ZStack {
                 if complete, !word.picture.isEmpty {
-                    SoftPicture(picture: word.picture, size: 80).transition(.opacity)
+                    SoftPicture(picture: word.picture, size: 80 * k).transition(.opacity)
                 } else {
-                    RoundButton(icon: "ear", label: "Hear it again", size: 88) { voice.say(.text(word.text)) }
+                    RoundButton(icon: "ear", label: "Hear it again", size: 88 * k) { voice.say(.text(word.text)) }
                 }
             }
-            .frame(height: 110)
+            .frame(height: 110 * k)
             HStack(spacing: 8) {
                 ForEach(0..<count, id: \.self) { i in
                     if i < used.count {
@@ -95,10 +97,10 @@ struct BuildView: View {
                     }
                 }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84 * k), spacing: 12)], spacing: 12) {
                 ForEach(tray.indices, id: \.self) { i in
                     Button { place(i) } label: {
-                        LetterTile(text: tray[i], size: 84, fill: hint(i) ? Palette.sky : Palette.card)
+                        LetterTile(text: tray[i], size: 84 * k, fill: hint(i) ? Palette.sky : Palette.card)
                     }
                     .buttonStyle(QuietPress())
                     .opacity(used.contains(i) || complete ? 0 : 1)
@@ -107,7 +109,7 @@ struct BuildView: View {
                     .accessibilityIdentifier("Tray \(tray[i])")
                 }
             }
-            .frame(maxWidth: 380)
+            .frame(maxWidth: 380 * k)
         }
         .animation(.easeInOut(duration: 0.3), value: used)
         .onAppear { voice.say(.pause(0.4), .text("Build"), .pause(0.2), .text(word.text)) }
@@ -143,11 +145,12 @@ struct HeartView: View {
     let word: String
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
 
     var body: some View {
         Button { voice.say(.text(word)) } label: {
             VStack(spacing: 12) {
-                Text(word).font(.reading(110)).foregroundStyle(Palette.ink)
+                Text(word).font(.reading(110 * k)).foregroundStyle(Palette.ink)
                 Image(systemName: "heart").font(.system(size: 26)).foregroundStyle(Palette.clay)
             }
             .padding(.horizontal, 48)
@@ -169,6 +172,7 @@ struct PageView: View {
     let hearts: Set<String>
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
     @State private var turned = false
 
     var body: some View {
@@ -181,13 +185,13 @@ struct PageView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 36).fill(turned ? Palette.card : Palette.sage.opacity(0.6))
                     if turned {
-                        SoftPicture(picture: page.picture, size: 100).padding(20)
+                        SoftPicture(picture: page.picture, size: 100 * k).padding(20)
                     } else {
                         Image(systemName: "leaf").font(.system(size: 44)).foregroundStyle(Palette.sageDeep)
                     }
                 }
-                .frame(maxWidth: 420)
-                .frame(height: 220)
+                .frame(maxWidth: 420 * k)
+                .frame(height: 220 * k)
             }
             .buttonStyle(QuietPress())
             .accessibilityLabel(turned ? "Hear the page" : "Show the picture")
@@ -196,7 +200,7 @@ struct PageView: View {
                 let words = page.text.split(separator: " ").map(String.init)
                 ForEach(words.indices, id: \.self) { i in
                     Button { help(words[i]) } label: {
-                        Text(words[i]).font(.reading(46)).foregroundStyle(Palette.ink)
+                        Text(words[i]).font(.reading(46 * k)).foregroundStyle(Palette.ink)
                     }
                     .buttonStyle(QuietPress())
                 }
