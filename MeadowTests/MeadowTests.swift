@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import XCTest
 @testable import Meadow
@@ -143,6 +144,7 @@ final class MeadowTests: XCTestCase {
     /// The App Store turns an upload away without these.
     func testReadyForTheAppStore() throws {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool, false)
+        XCTAssertNotNil(Bundle.main.url(forResource: "pasketti-license", withExtension: "txt"))
         let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let privacy = try XCTUnwrap(NSDictionary(contentsOf: url))
         XCTAssertEqual((privacy["NSPrivacyAccessedAPITypes"] as? [Any])?.count, 1)
@@ -495,23 +497,89 @@ final class MeadowTests: XCTestCase {
 
     // MARK: Listening to her read
 
+    /// Frames in which the model was sure of each phone. "." is a pause.
+    private func frames(_ said: String) -> PhoneFrames {
+        var logits: [Float] = []
+        for phone in said {
+            for frame in 0..<(phone == "." ? 20 : 4) {
+                var row = [Float](repeating: -12, count: PhoneFrames.phones.count)
+                row[phone == "." || frame == 3 ? 0 : PhoneFrames.index[String(phone)]!] = 0
+                logits += row
+            }
+        }
+        return PhoneFrames(logits: logits)
+    }
+
     func testReadingIsMatchedKindly() {
-        XCTAssertEqual(ReadingMatcher.compare("cat", with: "cat"), .exact)
-        XCTAssertEqual(ReadingMatcher.compare("10", with: "ten"), .exact)
-        XCTAssertEqual(ReadingMatcher.compare("cap", with: "cat"), .near)
-        XCTAssertEqual(ReadingMatcher.compare("dog", with: "cat"), .none)
-        XCTAssertEqual(ReadingMatcher.compare("a", with: "at"), .none)
-        XCTAssertEqual(ReadingMatcher.best(in: ["dog", "cap", "cat"], for: "cat"), .exact)
-        XCTAssertEqual(ReadingMatcher.words(in: "Tap a pan."), ["tap", "a", "pan"])
+        XCTAssertEqual(PhoneFrames.phones.count, 55)
+        XCTAssertEqual(frames(".kæt.").text, "kæt")
+        func match(_ said: String, _ word: String) -> ReadingMatcher.Match {
+            ReadingMatcher.word(Curriculum.shared.split(word), in: frames(said))
+        }
+        XCTAssertEqual(match(".kæt.", "cat"), .exact)
+        XCTAssertEqual(match(".tæt.", "cat"), .exact, "Young children often say t for k")
+        XCTAssertEqual(match(".wɛd.", "red"), .exact)
+        XCTAssertEqual(match(".k.æ.t.kæt.", "cat"), .exact, "She may sound it out first")
+        XCTAssertNotEqual(match(".kæp.", "cat"), .exact)
+        XCTAssertEqual(match(".dɑg.", "cat"), .none)
+        XCTAssertEqual(match("....", "cat"), .none)
+        XCTAssertEqual(ReadingMatcher.sound("b", in: frames(".bʌ.")), .exact)
+        XCTAssertEqual(ReadingMatcher.sound("s", in: frames(".s.s.")), .exact)
+        XCTAssertEqual(ReadingMatcher.sound("s", in: frames(".mæm.")), .none)
     }
 
     func testStoryLinesAreFollowedInOrder() {
         let line = ["the", "dog", "sat", "on", "the", "mat"]
-        XCTAssertEqual(ReadingMatcher.progress(of: line, in: line), Set(0..<6))
-        XCTAssertEqual(ReadingMatcher.progress(of: line, in: ["the", "dog"]), [0, 1])
+        func follow(_ said: String, from next: Int = 0) -> [Int] { ReadingMatcher.follow(line, from: next, in: frames(said)).found }
+        XCTAssertEqual(follow(".ðʌ|dɑg|sæt|ɑn|ðʌ|mæt."), Array(0..<6))
+        XCTAssertEqual(follow(".ðʌ|dɑg."), [0, 1])
+        XCTAssertEqual(follow(".sæt|ɑn.", from: 2), [2, 3])
         // A repeated word and a missed one don't stop her.
-        XCTAssertTrue(ReadingMatcher.progress(of: line, in: ["the", "dog", "dog", "sat", "the", "mat"]).isSuperset(of: [0, 1, 2, 4, 5]))
-        XCTAssertTrue(ReadingMatcher.progress(of: line, in: ["hello", "mummy"]).isEmpty)
+        XCTAssertTrue(Set(follow(".ðʌ|dɑg|dɑg|sæt|ðʌ|mæt.")).isSuperset(of: [0, 1, 2, 4, 5]))
+        XCTAssertTrue(follow(".hɛlo.").isEmpty)
+    }
+
+    func testEveryWordCanBeRecognized() {
+        for lesson in Curriculum.shared.lessons {
+            for word in lesson.words { XCTAssertGreaterThanOrEqual(Phonetics.word(word.graphemes).count, word.graphemes.count, word.text) }
+            for page in lesson.pages {
+                for word in page.text.split(separator: " ") {
+                    XCTAssertFalse(Phonetics.word(word.trimmingCharacters(in: .punctuationCharacters)).isEmpty, String(word))
+                }
+            }
+        }
+        for g in Curriculum.shared.graphemes { XCTAssertNotNil(Phonetics.sounds[g.sound], g.sound) }
+    }
+
+    private func listen(to text: String) async throws -> PhoneFrames {
+        let file = try AVAudioFile(forReading: XCTUnwrap(Voice.recording(of: text), text))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: buffer)
+        let quiet = [Float](repeating: 0, count: Int(file.processingFormat.sampleRate * 0.4))
+        let samples = quiet + UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)) + quiet
+        let start = Date()
+        let frames = await Ear.shared.listen(to: samples, at: file.processingFormat.sampleRate)
+        print("EAR '\(text)' = \(frames?.text ?? "nothing") in \(Date().timeIntervalSince(start)) s")
+        return try XCTUnwrap(frames)
+    }
+
+    /// The real speech model, on the app's own voice.
+    func testTheSpeechModelRecognizesWords() async throws {
+        let loaded = await Ear.shared.load()
+        XCTAssertTrue(loaded)
+        let words = ["cat", "pan", "ship", "sun", "sat", "duck", "fox", "bed"]
+        var right = 0
+        for (i, text) in words.enumerated() {
+            let frames = try await listen(to: text)
+            if ReadingMatcher.word(Curriculum.shared.split(text), in: frames) == .exact { right += 1 }
+            let other = words[(i + 3) % words.count]
+            XCTAssertNotEqual(ReadingMatcher.word(Curriculum.shared.split(other), in: frames), .exact, "\(text) taken for \(other)")
+        }
+        XCTAssertGreaterThanOrEqual(right, 7)
+        let line = ["a", "fox", "sat", "in", "a", "box"]
+        let frames = try await listen(to: "A fox sat in a box.")
+        XCTAssertGreaterThanOrEqual(ReadingMatcher.follow(line, from: 0, in: frames).found.count, 5)
+        XCTAssertLessThan(ReadingMatcher.follow(["the", "king", "had", "a", "hen"], from: 0, in: frames).found.count, 4)
     }
 
     /// A stuck audio service must never freeze the screen.

@@ -40,6 +40,7 @@ struct MeadowApp: App {
                     listener.isOn = store.progress.listens
                 }
                 .onChange(of: store.progress.listens) { _, on in listener.isOn = on }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in listener.rest() }
                 .onChange(of: store.progress.softSounds) { _, on in voice.softSounds = on }
         }
     }

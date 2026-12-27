@@ -21,7 +21,7 @@ jobs:
           set -o pipefail
           id=$(xcrun simctl list devices available | grep -E "${{ matrix.name }}" | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1)
           xcodebuild test -project Meadow.xcodeproj -scheme Meadow -destination "id=$id" \
-            -resultBundlePath build/${{ matrix.device }}.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(actor|unused|never)|Test Case.*(passed|failed)|Executed|\*\*"
+            -resultBundlePath build/${{ matrix.device }}.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(actor|unused|never)|Test Case.*(passed|failed)|Executed|EAR |\*\*"
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/${{ matrix.device }}.xcresult --output-path build/shots/${{ matrix.device }}

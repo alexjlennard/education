@@ -153,7 +153,7 @@ struct HelloView: View {
                 } header: {
                     Text("Reading aloud")
                 } footer: {
-                    Text("Meadow can listen when it asks her to say a sound, a word or a line of a story. It needs the microphone and speech recognition, so your device will ask you next. Nothing she says leaves this device or is kept.")
+                    Text("Meadow can listen when it asks her to say a sound, a word or a line of a story. It needs the microphone, so your device will ask you next. Nothing she says leaves this device or is kept.")
                 }
             }
             .navigationTitle("For a grown-up")
@@ -310,9 +310,7 @@ struct SettingsView: View {
             } header: {
                 Text("Reading aloud")
             } footer: {
-                Text(store.progress.listens && !Listener.canRecognizeWords
-                    ? "Meadow can hear when she speaks, but it can't recognize words on this device. Check that Speech Recognition is on for Meadow in the Settings app."
-                    : "Meadow recognizes words and story lines she reads. It can't judge single letter sounds, so it plays her voice back next to the right sound. Nothing leaves this device.")
+                Text("Meadow recognizes words and story lines she reads, with a speech model made for children's voices. Single letter sounds are harder to tell apart, so it plays her voice back next to the right sound. Nothing leaves this device.")
             }
             .alert("Meadow can't use the microphone", isPresented: $microphoneDenied) {
                 Button("OK", role: .cancel) {}
@@ -335,6 +333,9 @@ struct SettingsView: View {
                 Text("This is optional. Your recording replaces the app's voice for that sound, which helps if your accent is different. Recordings stay on this device.")
             }
             SavedCopySection()
+            Section {
+                NavigationLink("Speech model and license") { LicenseView() }
+            }
             Section {
                 Button("Start over", role: .destructive) { confirmReset = true }
             }
@@ -359,6 +360,24 @@ struct SettingsView: View {
     private func title(of i: Int) -> String {
         let letters = curriculum.lessons[i].graphemes
         return "\(i + 1). " + (letters.isEmpty ? "review" : letters.joined(separator: ", "))
+    }
+}
+
+/// The speech model's license asks that its terms come with the app.
+struct LicenseView: View {
+    private let license = Bundle.main.url(forResource: "pasketti-license", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Meadow recognizes speech with pasketti-phonetic by DrivenData, made smaller to fit on this device. Using Meadow means agreeing to the use restrictions in Attachment A below.")
+                Text(license).font(.footnote).foregroundStyle(Palette.inkSoft)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Speech model")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

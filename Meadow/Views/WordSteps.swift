@@ -73,7 +73,7 @@ struct BlendView: View {
             }
             // Let the last letter finish, then it's her turn to say the word.
             guard (try? await Task.sleep(for: .seconds(0.7))) != nil else { return }
-            let result = await listener.hear(word.text, for: 8)
+            let result = await listener.hear(.word(word.graphemes), for: 8)
             guard !Task.isCancelled, !revealed else { return }
             if result.match == .exact {
                 store.progress.readAloud[word.text, default: 0] += 1

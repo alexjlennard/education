@@ -62,8 +62,11 @@ struct MeetView: View {
         guard listener.isOn else { return }
         turn?.cancel()
         turn = Task {
-            let result = await listener.hear(nil, for: 6)
+            let result = await listener.hear(.sound(Curriculum.shared.sound(of: grapheme)), for: 6)
             guard !Task.isCancelled else { return }
+            // Only noted. Single sounds are hard to tell apart, so she always
+            // hears herself next to the right sound.
+            if result.match == .exact { log.readAloud() }
             if let recording = result.recording {
                 voice.say(.hers(recording), .pause(0.35), .sound(grapheme))
             } else {

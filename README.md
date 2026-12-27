@@ -44,7 +44,9 @@ The listening words are in `Meadow/Resources/listening.json`.
 
 ## When she reads aloud
 
-If a grown-up turns it on, Meadow listens when it asks her to say something. In stories each word turns green as she reads it, and the leaves open at the end of the line. Single letter sounds can't be judged reliably, so she hears her own voice next to the right sound instead. It never tells her she is wrong. Recognition runs on the device, and nothing she says is sent anywhere or kept.
+If a grown-up turns it on, Meadow listens when it asks her to say something. In stories each word turns green as she reads it, and the leaves open at the end of the line. Single letter sounds are harder to tell apart, so she always hears her own voice next to the right sound. It never tells her she is wrong. Recognition runs on the device, and nothing she says is sent anywhere or kept.
+
+The speech model was made for children's voices and writes down sounds, not words. See [docs/speech-model.md](docs/speech-model.md) for how it works, how well, and its license.
 
 ## Moving to a new device
 
