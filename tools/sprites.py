@@ -288,3 +288,4 @@ def goat():
     return beast(CREAM,"#d9ccb2",belly=WHITE,ears="none",tail="none",under=horns+p("M44 122 L26 100",s=CREAM,w=12))+e(98,84,8,17,"#d9ccb2",66)+e(178,84,8,17,"#d9ccb2",-66)+p("M128 112 L148 112 L138 136Z","#d9ccb2")
 def kite(): return p("M110 16 L166 74 L98 142 L54 68Z",RED)+p("M110 16 L98 142 L54 68Z",YELLOW)+p("M98 142 Q70 150 84 168 Q98 184 66 188",s=DGREY,w=4)+p("M70 146 l18 10 l-20 8Z M100 166 l-20 6 l16 12Z",BLUE)
 def thumb(): return p("M66 104 Q60 40 78 22 Q98 14 102 34 L104 84 L146 84 Q164 86 162 104 L156 164 Q152 182 132 182 L82 182 Q64 180 64 160Z",SKIN)+p("M112 108 L160 108 M112 132 L158 132 M112 156 L154 156",s=SKIN2,w=4,o=1)+e(84,36,9,12,"#f3d9c2")
+def doormat(): return p("M34 62 L166 62 L190 150 L10 150Z",DPINK)+p("M46 74 L154 74 L170 138 L30 138Z",CREAM)+p("M60 86 L140 86 L150 126 L50 126Z",DPINK)+"".join(p(f"M{14+i*19} 152 l-2 12",s=DRED,w=5) for i in range(10))+"".join(p(f"M{36+i*14} 60 l1 -10",s=DRED,w=4) for i in range(10))

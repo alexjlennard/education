@@ -131,7 +131,7 @@ L = [
    ("The fox has a long rest in the den.","night; fox-asleep 150 190 118; zzz 222 98 42"),
    ("This is the end.","night; owl 78 186 92; frog 150 194 56; duck 210 192 66; cat-asleep 264 194 62 f")]),
 ]
-PICTURES = {"kid": "girl", "buzz": "bee", "quack": "mallard", "ten": "ten"}
+PICTURES = {"kid": "girl", "buzz": "bee", "quack": "mallard", "mat": "doormat"}
 
 def scene(text):
     bg,*items=[x.strip() for x in text.split(";")]

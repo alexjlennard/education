@@ -1,7 +1,7 @@
 name: iOS
 on: [push]
 permissions:
-  contents: write
+  contents: read
 jobs:
   test:
     runs-on: macos-26
@@ -25,11 +25,8 @@ jobs:
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/${{ matrix.device }}.xcresult --output-path build/shots/${{ matrix.device }}
-      - name: Save screenshots to the branch
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          python3 tools/collect_screenshots.py build/shots docs/screens
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add docs/screens && git commit -m "Update ${{ matrix.device }} screenshots" || exit 0
-          for i in 1 2 3; do git pull --rebase && git push && break; done
+        with:
+          name: screenshots-${{ matrix.device }}
+          path: build/shots

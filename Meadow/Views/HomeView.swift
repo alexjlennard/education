@@ -136,6 +136,7 @@ struct Seed: View {
 
     var body: some View {
         Ellipse().fill(color)
+            .overlay(Ellipse().stroke(Palette.soil.opacity(0.6), lineWidth: 2))
             .overlay(alignment: .topLeading) {
                 Ellipse().fill(.white.opacity(0.35)).scaleEffect(x: 0.25, y: 0.35, anchor: .center).offset(x: -2, y: -4)
             }
