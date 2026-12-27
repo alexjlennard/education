@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The robin's tree, her name sign, the pond and the word hunt, and the things
-/// she has found. Positions are in meadow units, 2600 x 1000.
+/// The robin's tree, her name sign, the pond and the word hunt. Positions are in
+/// meadow units, 2600 x 1000.
 struct MeadowPlaces: View {
     let unit: CGFloat
     let listening: Int?
@@ -10,12 +10,6 @@ struct MeadowPlaces: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
 
-    /// Clear spots along the path, away from plants and animals.
-    static let slots: [CGPoint] = [
-        (182, 772), (306, 795), (430, 824), (554, 833), (926, 722), (1050, 713), (1174, 729),
-        (1546, 843), (1918, 785), (2042, 748), (2166, 725), (2290, 721), (2538, 761),
-    ].map { CGPoint(x: $0.0, y: $0.1) }
-
     private static let blossoms: [CGPoint] = [
         (48, 392), (96, 368), (140, 412), (70, 438), (22, 440), (112, 420), (152, 450), (88, 402),
     ].map { CGPoint(x: $0.0, y: $0.1) }
@@ -23,6 +17,14 @@ struct MeadowPlaces: View {
     private static let lilies: [CGPoint] = [
         (1180, 588), (1300, 574), (1408, 604), (1236, 612), (1360, 580), (1444, 590),
     ].map { CGPoint(x: $0.0, y: $0.1) }
+
+    static func pondIsOpen(_ progress: ReadingProgress) -> Bool { progress.metGraphemes(in: .shared).count >= 4 }
+    static func huntIsOpen(_ progress: ReadingProgress) -> Bool { HuntView.things(for: progress).count >= 3 }
+
+    /// Something to do once the day's lessons are over.
+    static func hasMore(_ progress: ReadingProgress, on day: String) -> Bool {
+        (pondIsOpen(progress) && progress.canPlay(.pond, on: day)) || (huntIsOpen(progress) && progress.canPlay(.hunt, on: day))
+    }
 
     private var placing: Bool { store.progress.inHand != nil }
 
@@ -48,18 +50,14 @@ struct MeadowPlaces: View {
             ForEach(0..<min(progress.waterLilies, Self.lilies.count), id: \.self) { i in
                 Art("waterlily").frame(width: 58 * unit, height: 58 * unit).position(at(Self.lilies[i]))
             }
-            if progress.metGraphemes(in: .shared).count >= 4 {
-                place("carp", id: "Pond", label: "Catch a letter fish", at: CGPoint(x: 1300, y: 640), size: 96,
-                      glows: progress.canPlay(.pond, on: day), drift: .swim) { start(.pond, day) }
+            if Self.pondIsOpen(progress) {
+                place("carp", id: "Pond", label: "Catch a letter fish", at: CGPoint(x: 1375, y: 638), size: 96,
+                      glows: resting && progress.canPlay(.pond, on: day), drift: .swim) { start(.pond, day) }
             }
-            if HuntView.things(for: progress).count >= 3 {
+            if Self.huntIsOpen(progress) {
                 place("post", id: "Word hunt", label: "Go on a word hunt", at: CGPoint(x: 660, y: 606), size: 112,
-                      glows: progress.canPlay(.hunt, on: day), drift: nil) { start(.hunt, day) }
+                      glows: resting && progress.canPlay(.hunt, on: day), drift: nil) { start(.hunt, day) }
             }
-            ForEach(progress.treasures.sorted { $0.key < $1.key }, id: \.key) { slot, word in
-                if Self.slots.indices.contains(slot) { treasure(word).position(at(Self.slots[slot])) }
-            }
-            if let word = progress.inHand { openSpots(for: word) }
         }
         .frame(width: 2600 * unit, height: 1000 * unit, alignment: .topLeading)
     }
@@ -123,6 +121,35 @@ struct MeadowPlaces: View {
         .accessibilityIdentifier("Name sign")
         .position(x: 240 * unit, y: 500 * unit)
     }
+}
+
+/// The things she has found, each with its word, and the open spots while she
+/// chooses where a new one lives. These stand in front of the plants.
+struct FoundThings: View {
+    let unit: CGFloat
+    @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var voice: Voice
+
+    /// Clear spots along the path, away from plants and animals.
+    static let slots: [CGPoint] = [
+        (182, 772), (306, 795), (430, 824), (554, 833), (926, 722), (1050, 713), (1174, 729),
+        (1546, 843), (1918, 785), (2042, 748), (2166, 725), (2290, 721), (2538, 761),
+    ].map { CGPoint(x: $0.0, y: $0.1) }
+
+    private var placing: Bool { store.progress.inHand != nil }
+
+    var body: some View {
+        let progress = store.progress
+        ZStack(alignment: .topLeading) {
+            ForEach(progress.treasures.sorted { $0.key < $1.key }, id: \.key) { slot, word in
+                if Self.slots.indices.contains(slot) { treasure(word).position(at(Self.slots[slot])) }
+            }
+            if let word = progress.inHand { openSpots(for: word) }
+        }
+        .frame(width: 2600 * unit, height: 1000 * unit, alignment: .topLeading)
+    }
+
+    private func at(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * unit, y: p.y * unit) }
 
     /// A found thing and its word. Tapping it sounds the word out.
     private func treasure(_ word: String) -> some View {

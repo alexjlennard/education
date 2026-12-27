@@ -31,6 +31,8 @@ struct HomeView: View {
                             land(unit)
                             anchors(unit)
                             MeadowPlaces(unit: unit, listening: listening, resting: resting, play: play)
+                                .zIndex(650)
+                            FoundThings(unit: unit).zIndex(2000)
                             ForEach(curriculum.lessons.indices, id: \.self) { i in
                                 spot(i, unit: unit, next: offered)
                                 if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i) }
@@ -55,7 +57,8 @@ struct HomeView: View {
             } else if next == nil {
                 voice.say(.line(.full))
             } else if resting {
-                voice.say(.line(.resting))
+                // The pond or the word hunt glows instead, if there's a go left.
+                if !MeadowPlaces.hasMore(progress, on: ReadingProgress.day()) { voice.say(.line(.resting)) }
             } else if progress.finished.isEmpty, progress.listened == 0 {
                 voice.say(.pause(0.6), .line(listening != nil ? .welcomeRobin : .welcome))
             }
@@ -115,9 +118,11 @@ struct HomeView: View {
                     .drift(.sway, seed: i)
             }
             .frame(width: height * 200 / 240, height: height)
-            .contentShape(Rectangle())
+            // Plants stand close together, so only the middle of each one takes taps.
+            .contentShape(Rectangle().scale(x: 0.6, y: 1))
         }
         .buttonStyle(QuietPress())
+        .allowsHitTesting(isNext || done > 0)
         .disabled((!isNext && done == 0) || store.progress.inHand != nil)
         .accessibilityLabel(isNext ? "Next lesson" : done > 0 ? "\(plant.name), lesson \(i + 1)" : "Lesson \(i + 1), not planted yet")
         .accessibilityIdentifier(isNext ? "Next lesson" : "Lesson \(i + 1)")
