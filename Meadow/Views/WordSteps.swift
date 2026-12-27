@@ -16,7 +16,7 @@ struct BlendView: View {
     var body: some View {
         VStack(spacing: 36) {
             ZStack {
-                if revealed, !word.picture.isEmpty { SoftPicture(picture: word.picture, size: 110 * k).transition(.opacity) }
+                if revealed, !word.picture.isEmpty { Art(word.picture).transition(.opacity) }
             }
             .frame(height: 140 * k)
             HStack(spacing: 8) {
@@ -43,7 +43,7 @@ struct BlendView: View {
         }
         .animation(.easeInOut(duration: 0.4), value: revealed)
         .animation(.easeInOut(duration: 0.25), value: touched)
-        .onAppear { voice.say(.pause(0.4), .text("Slide your finger. What word is it?")) }
+        .onAppear { voice.say(.pause(0.4), .line(.blend)) }
     }
 
     private func touch(_ i: Int) {
@@ -80,7 +80,7 @@ struct BuildView: View {
         VStack(spacing: 32) {
             ZStack {
                 if complete, !word.picture.isEmpty {
-                    SoftPicture(picture: word.picture, size: 80 * k).transition(.opacity)
+                    Art(word.picture).transition(.opacity)
                 } else {
                     RoundButton(icon: "ear", label: "Hear it again", size: 88 * k) { voice.say(.text(word.text)) }
                 }
@@ -112,7 +112,7 @@ struct BuildView: View {
             .frame(maxWidth: 380 * k)
         }
         .animation(.easeInOut(duration: 0.3), value: used)
-        .onAppear { voice.say(.pause(0.4), .text("Build"), .pause(0.2), .text(word.text)) }
+        .onAppear { voice.say(.pause(0.4), .line(.build), .pause(0.2), .text(word.text)) }
     }
 
     /// After two misses the right letter gets a soft tint.
@@ -125,7 +125,7 @@ struct BuildView: View {
         let wanted = word.graphemes[used.count]
         guard tray[i] == wanted else {
             misses += 1
-            voice.say(.text("That says"), .sound(tray[i]), .pause(0.4), .text(word.text))
+            voice.say(.line(.thatSays), .sound(tray[i]), .pause(0.4), .text(word.text))
             return
         }
         answer(wanted, misses == 0)
@@ -160,54 +160,132 @@ struct HeartView: View {
         .buttonStyle(QuietPress())
         .accessibilityLabel(word)
         .onAppear {
-            voice.say(.pause(0.4), .text("This word is"), .text(word), .pause(0.4), .text("We learn it by heart."))
+            voice.say(.pause(0.4), .line(.thisWord), .text(word), .pause(0.4), .line(.byHeart))
             done()
         }
     }
 }
 
-/// One line of a story. The picture stays hidden until she has read it.
+/// Read a word by herself, then choose what it means.
+struct MatchView: View {
+    let word: Word
+    let options: [Word]
+    let width: CGFloat
+    let done: () -> Void
+    @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
+    @State private var tried: Set<Word> = []
+    @State private var found = false
+
+    var body: some View {
+        let card = min(150 * k, (width - 32) / 3)
+        VStack(spacing: 48 * k) {
+            Button {
+                voice.say(word.graphemes.map { .sound($0) })
+            } label: {
+                Text(word.text)
+                    .font(.reading(84 * k))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 40 * k)
+                    .background(RoundedRectangle(cornerRadius: 30 * k).fill(Palette.card))
+            }
+            .buttonStyle(QuietPress())
+            .accessibilityIdentifier("Word")
+            HStack(spacing: 16) {
+                ForEach(options, id: \.self) { option in
+                    Button { choose(option) } label: {
+                        PictureCard(picture: option.picture, size: card,
+                                    fill: found && option == word ? Palette.sage : Palette.card,
+                                    faded: tried.contains(option) || (found && option != word))
+                    }
+                    .buttonStyle(QuietPress())
+                    .disabled(found || tried.contains(option))
+                    .accessibilityLabel("Picture of \(option.text)")
+                    .accessibilityIdentifier(option == word ? "Right picture" : "Other picture")
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: tried)
+        .animation(.easeInOut(duration: 0.4), value: found)
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: found)
+        .onAppear { voice.say(.pause(0.4), .line(.match)) }
+    }
+
+    private func choose(_ option: Word) {
+        if option == word {
+            found = true
+            voice.say(.text(word.text))
+            done()
+        } else {
+            tried.insert(option)
+            // Name what she tapped, then sound out the word with her.
+            voice.say([.text(option.text), .pause(0.6)] + word.graphemes.map { .sound($0) })
+        }
+    }
+}
+
+/// A drawn page from a story.
+struct SceneView: View {
+    let scene: StoryScene
+
+    var body: some View {
+        GeometryReader { geo in
+            let unit = geo.size.width / 300
+            ZStack(alignment: .topLeading) {
+                Art(scene.background).frame(width: geo.size.width, height: geo.size.width * 2 / 3)
+                ForEach(scene.sprites.indices, id: \.self) { i in
+                    let prop = scene.sprites[i]
+                    Art(prop.art)
+                        .frame(width: prop.size * unit, height: prop.size * unit)
+                        .scaleEffect(x: prop.flip ? -1 : 1)
+                        .rotationEffect(.degrees(prop.turn))
+                        .position(x: prop.x * unit, y: (prop.y - prop.size / 2) * unit)
+                }
+            }
+        }
+        .aspectRatio(1.5, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One line of a story. Leaves cover the picture until she has read it.
 struct PageView: View {
     let page: Page
     let hearts: Set<String>
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
-    @State private var turned = false
+    @State private var opened = false
 
     var body: some View {
-        VStack(spacing: 44) {
+        VStack(spacing: 28 * k) {
             Button {
-                turned = true
-                voice.say(.text(page.text))
+                if !opened { voice.play(.leaves) }
+                opened = true
+                voice.say(.pause(0.5), .text(page.text))
                 done()
             } label: {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 36).fill(turned ? Palette.card : Palette.sage.opacity(0.6))
-                    if turned {
-                        SoftPicture(picture: page.picture, size: 100 * k).padding(20)
-                    } else {
-                        Image(systemName: "leaf").font(.system(size: 44)).foregroundStyle(Palette.sageDeep)
-                    }
-                }
-                .frame(maxWidth: 420 * k)
-                .frame(height: 220 * k)
+                SceneView(scene: page.scene)
+                    .overlay { LeafCurtain(opened: opened) }
+                    .clipShape(RoundedRectangle(cornerRadius: 28 * k))
+                    .overlay(RoundedRectangle(cornerRadius: 28 * k).stroke(Palette.card, lineWidth: 5 * k))
             }
             .buttonStyle(QuietPress())
-            .accessibilityLabel(turned ? "Hear the page" : "Show the picture")
+            .frame(maxWidth: 480 * k)
+            .accessibilityLabel(opened ? "Hear the page" : "Show the picture")
             .accessibilityIdentifier("Picture")
-            FlowLayout(spacing: 16) {
+            FlowLayout(spacing: 12 * k) {
                 let words = page.text.split(separator: " ").map(String.init)
                 ForEach(words.indices, id: \.self) { i in
                     Button { help(words[i]) } label: {
-                        Text(words[i]).font(.reading(46 * k)).foregroundStyle(Palette.ink)
+                        Text(words[i]).font(.reading(42 * k)).foregroundStyle(Palette.ink)
                     }
                     .buttonStyle(QuietPress())
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.5), value: turned)
-        .onAppear { voice.say(.pause(0.4), .text("You read it. Then tap the leaf.")) }
+        .animation(.easeInOut(duration: 1.1), value: opened)
+        .onAppear { voice.say(.pause(0.4), .line(.readPage)) }
     }
 
     /// Tapping a word sounds it out first, then says it.
@@ -217,6 +295,42 @@ struct PageView: View {
             voice.say(.text(word))
         } else {
             voice.say(Curriculum.shared.split(word).map { .sound($0) } + [.pause(0.4), .text(word)])
+        }
+    }
+}
+
+/// Two banks of leaves that part to show the picture.
+struct LeafCurtain: View {
+    let opened: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                bank(seed: 1).offset(x: opened ? -geo.size.width * 0.62 : 0)
+                bank(seed: 2).offset(x: opened ? geo.size.width * 0.62 : 0)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func bank(seed: Int) -> some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Palette.sageDeep))
+            let step = size.height / 6
+            for row in 0..<8 {
+                for column in -1..<6 {
+                    let shift = CGFloat((row * 7 + column * 3 + seed) % 5) / 5
+                    var leaf = context
+                    leaf.translateBy(x: (CGFloat(column) + (row.isMultiple(of: 2) ? 0.5 : 0)) * step * 0.95, y: CGFloat(row) * step * 0.85)
+                    leaf.rotate(by: .degrees(Double(shift) * 70 - 35))
+                    var shape = Path()
+                    shape.move(to: CGPoint(x: 0, y: step * 0.75))
+                    shape.addQuadCurve(to: CGPoint(x: 0, y: -step * 0.75), control: CGPoint(x: -step * 0.72, y: 0))
+                    shape.addQuadCurve(to: CGPoint(x: 0, y: step * 0.75), control: CGPoint(x: step * 0.72, y: 0))
+                    let tones = ["#8fab84", "#7f9c78", "#a3bb95"]
+                    leaf.fill(shape, with: .color(Color(hex: tones[abs(row * 2 + column + seed) % 3])))
+                }
+            }
         }
     }
 }

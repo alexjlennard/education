@@ -5,23 +5,42 @@ struct Grapheme: Codable, Hashable {
     let sound: String
     let ipa: String
     let example: String
+    let picture: String
 }
 
 struct Word: Codable, Hashable {
     let text: String
     let graphemes: [String]
+    /// The name of a drawing, or empty when the word has none.
     let picture: String
+}
+
+/// A drawing placed on a 300 x 200 stage. `x` is its middle, `y` its foot.
+struct Prop: Codable, Hashable {
+    let art: String
+    let x: Double
+    let y: Double
+    let size: Double
+    let flip: Bool
+    let turn: Double
+}
+
+struct StoryScene: Codable, Hashable {
+    let background: String
+    let sprites: [Prop]
 }
 
 struct Page: Codable, Hashable {
     let text: String
-    let picture: String
+    let scene: StoryScene
 }
 
 struct Lesson: Codable, Hashable {
     let graphemes: [String]
     let heartWords: [String]
     let words: [Word]
+    /// The animal that moves in when this lesson's plant is fully grown.
+    let visitor: String
     let title: String
     let pages: [Page]
 
@@ -34,18 +53,20 @@ enum Stage: Int, Codable, Hashable {
     case sounds = 0, words, story
 }
 
+func loadResource<T: Decodable>(_ name: String, as type: T.Type = T.self) -> T {
+    guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+          let data = try? Data(contentsOf: url),
+          let value = try? JSONDecoder().decode(T.self, from: data)
+    else { fatalError("\(name).json is missing or unreadable") }
+    return value
+}
+
 /// The lesson content. Edit it in `tools/make_curriculum.py`, not here.
 struct Curriculum: Codable {
     let graphemes: [Grapheme]
     let lessons: [Lesson]
 
-    static let shared: Curriculum = {
-        guard let url = Bundle.main.url(forResource: "curriculum", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let curriculum = try? JSONDecoder().decode(Curriculum.self, from: data)
-        else { fatalError("curriculum.json is missing or unreadable") }
-        return curriculum
-    }()
+    static let shared: Curriculum = loadResource("curriculum")
 
     func grapheme(_ text: String) -> Grapheme? {
         graphemes.first { $0.text == text }
@@ -61,6 +82,10 @@ struct Curriculum: Codable {
 
     func graphemes(through lesson: Int) -> [String] {
         graphemes(before: lesson + 1)
+    }
+
+    func pictureWords(through lesson: Int) -> [Word] {
+        lessons.prefix(lesson + 1).flatMap(\.words).filter { !$0.picture.isEmpty }
     }
 
     func heartWords(through lesson: Int) -> Set<String> {

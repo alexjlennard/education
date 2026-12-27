@@ -26,6 +26,10 @@ struct GrownUpsView: View {
                 } footer: {
                     Text("Start at the first lesson with letters she doesn't know. Each lesson takes two or three short visits, on whatever days suit you.")
                 }
+                Section("Comfort") {
+                    Toggle("Soft sounds", isOn: $store.progress.softSounds)
+                    Toggle("Gentle movement", isOn: $store.progress.gentleMovement)
+                }
                 Section("Practising now") {
                     let needs = store.progress.needsPractice.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
                     if needs.isEmpty {
@@ -38,12 +42,12 @@ struct GrownUpsView: View {
                     NavigationLink {
                         RecordView()
                     } label: {
-                        LabeledContent("Record the letter sounds") {
+                        LabeledContent("Use your own voice") {
                             Text("\(voice.recordedSounds.count) of \(Set(curriculum.graphemes.map(\.sound)).count)")
                         }
                     }
                 } footer: {
-                    Text("Please do this before the first lesson. The device's voice often gets single letter sounds wrong, and yours will be clearer. Recordings stay on this device.")
+                    Text("This is optional. Your recording replaces the app's voice for that sound, which helps if your accent is different. Recordings stay on this device.")
                 }
                 Section {
                     Button("Start over", role: .destructive) { confirmReset = true }
@@ -111,7 +115,7 @@ struct RecordView: View {
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(spellings.map(\.text).joined(separator: "  ")).font(.reading(26))
-                Text(hint(sound, spellings[0])).font(.footnote).foregroundStyle(Palette.inkSoft)
+                Text(hint(spellings[0])).font(.footnote).foregroundStyle(Palette.inkSoft)
             }
             Spacer()
             Button { voice.say(.sound(spellings[0].text)) } label: { Image(systemName: "play.circle") }
@@ -131,8 +135,7 @@ struct RecordView: View {
         }
     }
 
-    private func hint(_ sound: String, _ g: Grapheme) -> String {
-        let atEnd = ["x", "ng"].contains(sound)
-        return "as \(atEnd ? "at the end of" : "at the start of") “\(g.example)”"
+    private func hint(_ g: Grapheme) -> String {
+        Voice.example(for: g.text)
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A meadow with one plant per lesson. It is the menu and the only reward.
+/// The meadow she grows. It scrolls sideways, holds one plant for each lesson,
+/// and is the menu, the reward and a place to wander.
 struct HomeView: View {
     let open: (Visit) -> Void
 
@@ -9,6 +10,7 @@ struct HomeView: View {
     @State private var showGrownUps = false
 
     private let curriculum = Curriculum.shared
+    private let light = Daylight.now()
 
     var body: some View {
         let progress = store.progress
@@ -16,58 +18,109 @@ struct HomeView: View {
         let next = progress.nextVisit(in: curriculum)
 
         GeometryReader { geo in
-            let plant = min(geo.size.width / 4.6, geo.size.height / 7.2)
-            ZStack {
-                MeadowBackground()
-                ForEach(curriculum.lessons.indices, id: \.self) { i in
-                    let isNext = next?.lesson == i && !resting
-                    let done = progress.stagesDone(i)
-                    Button {
-                        if isNext, let next {
-                            open(next)
-                        } else if done > 0 {
-                            open(Visit(lesson: i, stage: curriculum.lessons[i].stages[done - 1]))
+            let unit = geo.size.height / 1000
+            ZStack(alignment: .topLeading) {
+                Sky(light: light)
+                ScrollViewReader { scroll in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        ZStack(alignment: .topLeading) {
+                            land(unit)
+                            anchors(unit)
+                            ForEach(curriculum.lessons.indices, id: \.self) { i in
+                                spot(i, unit: unit, next: resting ? nil : next)
+                                if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i) }
+                            }
                         }
-                    } label: {
-                        PlantView(kind: i, stage: done, of: curriculum.lessons[i].stages.count, isNext: isNext)
-                            .frame(width: plant, height: plant)
+                        .frame(width: 2600 * unit, height: geo.size.height)
                     }
-                    .buttonStyle(QuietPress())
-                    .disabled(!isNext && done == 0)
-                    .accessibilityLabel(isNext ? "Next lesson" : "Lesson \(i + 1)")
-                    .accessibilityIdentifier(isNext ? "Next lesson" : "Lesson \(i + 1)")
-                    .position(place(i, in: geo.size))
+                    .onAppear { scroll.scrollTo(next?.lesson ?? curriculum.lessons.count - 1, anchor: .center) }
                 }
+                light.tint.blendMode(.multiply).allowsHitTesting(false)
             }
-            .overlay(alignment: .topTrailing) { grownUpsButton }
         }
+        .ignoresSafeArea()
+        .overlay(alignment: .topTrailing) { grownUpsButton }
         .onAppear {
             if next == nil {
-                voice.say(.text("Your meadow is full. Pick any flower to read again."))
+                voice.say(.line(.full))
             } else if resting {
-                voice.say(.text("The meadow is resting now. You can visit a flower you know."))
+                voice.say(.line(.resting))
+            } else if progress.finished.isEmpty {
+                voice.say(.pause(0.6), .line(.welcome))
             }
         }
         .sheet(isPresented: $showGrownUps) { GrownUpsView() }
     }
 
-    /// Four across, five down, nudged off the grid so it feels planted by hand.
-    private func place(_ i: Int, in size: CGSize) -> CGPoint {
-        let row = i / 4
-        let column = row.isMultiple(of: 2) ? i % 4 : 3 - i % 4
-        let nudge = CGFloat((i * 37) % 11 - 5) / 5
-        return CGPoint(
-            x: size.width * (0.14 + 0.24 * CGFloat(column)) + nudge * size.width * 0.02,
-            y: size.height * (0.93 - 0.155 * CGFloat(row)) - nudge * size.height * 0.015 - size.height * 0.03)
+    private func land(_ unit: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            GeometryReader { geo in
+                // The far hills move at half speed.
+                Art("meadow-far")
+                    .frame(width: 2600 * unit, height: 1000 * unit)
+                    .offset(x: -geo.frame(in: .global).minX * 0.5)
+            }
+            Art("meadow-near").frame(width: 2600 * unit, height: 1000 * unit)
+        }
+    }
+
+    /// Invisible, evenly spaced marks to scroll to.
+    private func anchors(_ unit: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            Color.clear.frame(width: 58 * unit, height: 1)
+            ForEach(curriculum.lessons.indices, id: \.self) { i in
+                Color.clear.frame(width: 124 * unit, height: 1).id(i)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func spot(_ i: Int, unit: CGFloat, next: Visit?) -> some View {
+        let plant = Plant.all[i]
+        let done = store.progress.stagesDone(i)
+        let isNext = next?.lesson == i
+        let height = 240 * plant.spot.scale * unit
+        return Button {
+            if isNext, let next {
+                open(next)
+            } else if done > 0 {
+                open(Visit(lesson: i, stage: curriculum.lessons[i].stages[done - 1]))
+            }
+        } label: {
+            ZStack(alignment: .bottom) {
+                if isNext {
+                    Circle().fill(Palette.card.opacity(0.75))
+                        .frame(width: height * 0.72, height: height * 0.72)
+                        .offset(y: height * 0.08)
+                        .drift(.glow)
+                }
+                Ellipse().fill(Palette.soil.opacity(isNext || done > 0 ? 0.85 : 0.3))
+                    .frame(width: height * 0.26, height: height * 0.07)
+                    .offset(y: -height * 0.03)
+                if isNext, done == 0 {
+                    Seed(color: Palette.sageDeep).frame(width: height * 0.13, height: height * 0.18).offset(y: -height * 0.16)
+                }
+                PlantView(plant: plant, color: store.progress.seeds[i] ?? 0, growth: store.progress.growth(i, in: curriculum))
+                    .drift(.sway, seed: i)
+            }
+            .frame(width: height * 200 / 240, height: height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(QuietPress())
+        .disabled(!isNext && done == 0)
+        .accessibilityLabel(isNext ? "Next lesson" : done > 0 ? "\(plant.name), lesson \(i + 1)" : "Lesson \(i + 1), not planted yet")
+        .accessibilityIdentifier(isNext ? "Next lesson" : "Lesson \(i + 1)")
+        .position(x: plant.spot.x * unit, y: plant.spot.y * unit - height * (0.5 - 15 / 240))
+        .zIndex(plant.spot.y)
     }
 
     private var grownUpsButton: some View {
         Text("Grown-ups: hold")
             .font(.footnote)
-            .foregroundStyle(Palette.inkSoft)
+            .foregroundStyle(Palette.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(Capsule().fill(Palette.card.opacity(0.7)))
+            .background(Capsule().fill(Palette.card.opacity(0.75)))
             .padding(12)
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 2) { showGrownUps = true }
@@ -77,96 +130,112 @@ struct HomeView: View {
     }
 }
 
-struct MeadowBackground: View {
+struct Seed: View {
+    let color: Color
+
     var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Palette.sky))
-            let hills: [(CGFloat, CGFloat, Color)] = [
-                (0.17, 0.05, Color(red: 0.80, green: 0.84, blue: 0.79)),
-                (0.33, -0.04, Color(red: 0.80, green: 0.84, blue: 0.755)),
-                (0.55, 0.05, Color(red: 0.78, green: 0.825, blue: 0.73)),
-            ]
-            for (top, bend, color) in hills {
-                var path = Path()
-                path.move(to: CGPoint(x: 0, y: size.height * top))
-                path.addCurve(
-                    to: CGPoint(x: size.width, y: size.height * (top + bend * 0.5)),
-                    control1: CGPoint(x: size.width * 0.3, y: size.height * (top - bend)),
-                    control2: CGPoint(x: size.width * 0.7, y: size.height * (top + bend)))
-                path.addLine(to: CGPoint(x: size.width, y: size.height))
-                path.addLine(to: CGPoint(x: 0, y: size.height))
-                path.closeSubpath()
-                context.fill(path, with: .color(color))
+        Ellipse().fill(color)
+            .overlay(alignment: .topLeading) {
+                Ellipse().fill(.white.opacity(0.35)).scaleEffect(x: 0.25, y: 0.35, anchor: .center).offset(x: -2, y: -4)
+            }
+            .rotationEffect(.degrees(14))
+    }
+}
+
+/// An animal from a finished lesson. Tap it and it hops and says its name.
+struct VisitorView: View {
+    let spot: Plant.Spot
+    let unit: CGFloat
+    let seed: Int
+    @EnvironmentObject private var voice: Voice
+    @State private var hop = false
+
+    var body: some View {
+        let visitor = spot.visitor
+        let size = visitor.size * unit
+        Button {
+            voice.say(.text(visitor.art))
+            withAnimation(.easeOut(duration: 0.28)) { hop = true }
+            withAnimation(.easeIn(duration: 0.3).delay(0.28)) { hop = false }
+        } label: {
+            Art(visitor.art).drift(["bee", "butterfly", "moth"].contains(visitor.art) ? .bob : .sway, seed: seed + 2)
+        }
+        .buttonStyle(QuietPress())
+        .frame(width: size, height: size)
+        .offset(y: hop ? -size * 0.18 : 0)
+        .position(x: visitor.x * unit, y: visitor.y * unit - size * 0.45)
+        .zIndex(visitor.y + 1)
+        .accessibilityLabel(visitor.art)
+        .accessibilityIdentifier("Visitor \(visitor.art)")
+    }
+}
+
+/// The meadow follows the real time of day, and gets sleepy in the evening.
+enum Daylight {
+    case morning, day, evening, night
+
+    static func now(_ date: Date = Date()) -> Daylight {
+        var hour = Calendar.current.component(.hour, from: date)
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-hour"), i + 1 < args.count, let forced = Int(args[i + 1]) { hour = forced }
+        #endif
+        switch hour {
+        case 5..<9: return .morning
+        case 9..<17: return .day
+        case 17..<20: return .evening
+        default: return .night
+        }
+    }
+
+    var sky: [Color] {
+        switch self {
+        case .morning: return [Color(hex: "#d9e4e8"), Color(hex: "#f3e6d3")]
+        case .day: return [Color(hex: "#cfe0e4"), Color(hex: "#eaefe6")]
+        case .evening: return [Color(hex: "#d8c3c0"), Color(hex: "#f0d3b4")]
+        case .night: return [Color(hex: "#6f8096"), Color(hex: "#a9b4bd")]
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .morning: return Color(hex: "#fff6e6")
+        case .day: return .white
+        case .evening: return Color(hex: "#fbe3cb")
+        case .night: return Color(hex: "#8f9fba")
+        }
+    }
+}
+
+struct Sky: View {
+    let light: Daylight
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                LinearGradient(colors: light.sky, startPoint: .top, endPoint: .center)
+                Circle()
+                    .fill(Color(hex: light == .night ? "#fffaf0" : "#f3dc9d"))
+                    .frame(width: 74, height: 74)
+                    .position(x: geo.size.width * 0.24, y: geo.size.height * (light == .day ? 0.13 : 0.2))
+                Cloud().frame(width: 130, height: 54).position(x: geo.size.width * 0.66, y: geo.size.height * 0.19).drift(.bob)
+                Cloud().frame(width: 90, height: 38).position(x: geo.size.width * 0.3, y: geo.size.height * 0.29).drift(.bob, seed: 3)
             }
         }
-        .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 }
 
-/// Seed, then sprout, then bud, then flower. One step per visit.
-struct PlantView: View {
-    let kind: Int
-    let stage: Int
-    let of: Int
-    var isNext = false
-
+struct Cloud: View {
     var body: some View {
-        Canvas { context, size in
-            let w = size.width, h = size.height
-            let ground = CGPoint(x: w / 2, y: h * 0.78)
-            let growth = of == 0 ? 0 : CGFloat(min(stage, of)) / CGFloat(of)
-
-            if isNext {
-                let ring = CGRect(x: w * 0.05, y: h * 0.05, width: w * 0.9, height: h * 0.9)
-                context.fill(Path(ellipseIn: ring), with: .color(Palette.card.opacity(0.85)))
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            ZStack {
+                Capsule().frame(width: w, height: h * 0.46).position(x: w / 2, y: h * 0.76)
+                Circle().frame(width: h * 0.7).position(x: w * 0.36, y: h * 0.52)
+                Circle().frame(width: h * 0.9).position(x: w * 0.6, y: h * 0.46)
             }
-            context.fill(
-                Path(ellipseIn: CGRect(x: w * 0.38, y: ground.y - h * 0.05, width: w * 0.24, height: h * 0.08)),
-                with: .color(Palette.clay.opacity(isNext || stage > 0 ? 0.9 : 0.35)))
-            if stage == 0, isNext {
-                // A seed, waiting.
-                context.fill(
-                    Path(ellipseIn: CGRect(x: w * 0.43, y: h * 0.42, width: w * 0.14, height: h * 0.2)),
-                    with: .color(Palette.sageDeep))
-            }
-            guard growth > 0 else { return }
-
-            let top = CGPoint(x: w / 2 + w * 0.04 * CGFloat(kind % 3 - 1), y: ground.y - h * (0.12 + 0.34 * growth))
-            var stem = Path()
-            stem.move(to: ground)
-            stem.addQuadCurve(to: top, control: CGPoint(x: w * 0.47, y: (ground.y + top.y) / 2))
-            context.stroke(stem, with: .color(Palette.sageDeep), style: StrokeStyle(lineWidth: w * 0.035, lineCap: .round))
-
-            for side in [-1.0, 1.0] {
-                let base = CGPoint(x: w / 2, y: ground.y - h * 0.12)
-                let tip = CGPoint(x: base.x + side * w * 0.2, y: base.y - h * 0.1)
-                var leaf = Path()
-                leaf.move(to: base)
-                leaf.addQuadCurve(to: tip, control: CGPoint(x: base.x + side * w * 0.05, y: base.y - h * 0.13))
-                leaf.addQuadCurve(to: base, control: CGPoint(x: base.x + side * w * 0.17, y: base.y + h * 0.02))
-                context.fill(leaf, with: .color(Palette.sageDeep.opacity(0.85)))
-            }
-
-            let color = Palette.petals[kind % Palette.petals.count]
-            if stage >= of {
-                let count = 5 + kind % 4
-                let r = w * 0.115
-                for p in 0..<count {
-                    let angle = Double(p) / Double(count) * 2 * .pi
-                    let c = CGPoint(x: top.x + cos(angle) * r * 1.15, y: top.y + sin(angle) * r * 1.15)
-                    context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(color))
-                }
-                let m = r * 0.85
-                context.fill(
-                    Path(ellipseIn: CGRect(x: top.x - m, y: top.y - m, width: 2 * m, height: 2 * m)),
-                    with: .color(Palette.clay))
-            } else if stage == of - 1 {
-                let r = w * 0.08
-                context.fill(
-                    Path(ellipseIn: CGRect(x: top.x - r, y: top.y - r * 1.6, width: 2 * r, height: 2.8 * r)),
-                    with: .color(color))
-            }
+            .foregroundStyle(Color(hex: "#fffaf0").opacity(0.8))
         }
     }
 }

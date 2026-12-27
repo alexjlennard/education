@@ -7,91 +7,129 @@ struct MeetView: View {
     @Environment(\.roomScale) private var k
 
     var body: some View {
-        VStack(spacing: 28) {
-            Button(action: speak) { LetterTile(text: grapheme, size: 240 * k) }
+        VStack(spacing: 24 * k) {
+            Button { voice.say(.sound(grapheme)) } label: { LetterTile(text: grapheme, size: 220 * k) }
                 .buttonStyle(QuietPress())
                 .accessibilityLabel("Hear the sound \(grapheme)")
                 .accessibilityIdentifier("Letter")
-            if grapheme.count == 1 {
-                // Her stories use capitals, so show the big one quietly alongside.
-                Text(grapheme.uppercased())
-                    .font(.reading(54 * k))
-                    .foregroundStyle(Palette.inkSoft)
-                    .accessibilityLabel("Capital \(grapheme)")
+            HStack(spacing: 28 * k) {
+                if grapheme.count == 1 {
+                    // Her stories use capitals, so show the big one quietly alongside.
+                    Text(grapheme.uppercased())
+                        .font(.reading(54 * k))
+                        .foregroundStyle(Palette.inkSoft)
+                        .accessibilityLabel("Capital \(grapheme)")
+                }
+                if let picture = Curriculum.shared.grapheme(grapheme)?.picture {
+                    Button { voice.say(.example(grapheme)) } label: { Art(picture).frame(width: 96 * k, height: 96 * k) }
+                        .buttonStyle(QuietPress())
+                        .accessibilityLabel(Voice.example(for: grapheme))
+                }
             }
         }
         .onAppear {
-            voice.say(.pause(0.4), .text("This says"), .sound(grapheme), .pause(0.6), .sound(grapheme),
-                      .pause(0.4), .text("You say it."))
+            voice.say(.pause(0.4), .line(grapheme.count > 1 ? .theseLetters : .thisLetter), .sound(grapheme), .pause(0.3),
+                      .example(grapheme), .pause(0.5), .sound(grapheme), .pause(0.4), .line(.youSay))
             done()
         }
     }
-
-    private func speak() { voice.say(.sound(grapheme)) }
 }
 
-/// Free tracing over a pale letter. It isn't graded.
+/// She draws the letter in the order it is written, and a vine grows behind her
+/// finger. A ladybird shows where to go next.
 struct TraceView: View {
     let grapheme: String
+    let allow: () -> Void
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
-    @State private var strokes: [[CGPoint]] = []
-    @State private var drawing = false
+    @State private var tracer: Tracer
+
+    init(grapheme: String, allow: @escaping () -> Void, done: @escaping () -> Void) {
+        self.grapheme = grapheme
+        self.allow = allow
+        self.done = done
+        _tracer = State(initialValue: Tracer(grapheme))
+    }
 
     var body: some View {
-        VStack(spacing: 20) {
+        GeometryReader { geo in
+            let margin: CGFloat = 22
+            let unit = min(geo.size.width / (tracer.width + margin * 2), geo.size.height / (Tracer.height + margin * 2), 3 * k)
+            let origin = CGPoint(x: (geo.size.width - tracer.width * unit) / 2, y: (geo.size.height - Tracer.height * unit) / 2)
             ZStack {
-                RoundedRectangle(cornerRadius: 36).fill(Palette.card)
-                Text(grapheme)
-                    .font(.reading((grapheme.count > 1 ? 190 : 260) * k))
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .foregroundStyle(Palette.line.opacity(0.7))
                 Canvas { context, _ in
-                    for stroke in strokes {
-                        guard let first = stroke.first else { continue }
-                        var path = Path()
-                        path.move(to: first)
-                        if stroke.count == 1 { path.addLine(to: first) }
-                        stroke.dropFirst().forEach { path.addLine(to: $0) }
-                        context.stroke(path, with: .color(Palette.sageDeep),
-                                       style: StrokeStyle(lineWidth: 16 * k, lineCap: .round, lineJoin: .round))
-                    }
+                    context.translateBy(x: origin.x, y: origin.y)
+                    context.scaleBy(x: unit, y: unit)
+                    drawLetter(context)
+                }
+                if let tip = tracer.tip {
+                    Art("bug")
+                        .frame(width: 20 * unit, height: 20 * unit)
+                        .position(x: origin.x + tip.x * unit, y: origin.y + tip.y * unit)
+                        .allowsHitTesting(false)
                 }
             }
-            .frame(maxWidth: 420 * k, maxHeight: 420 * k)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        if !drawing {
-                            drawing = true
-                            strokes.append([])
+                        let finished = tracer.move(to: CGPoint(
+                            x: (value.location.x - origin.x) / unit, y: (value.location.y - origin.y) / unit))
+                        if finished, tracer.isDone {
+                            voice.say(.sound(grapheme))
+                            done()
                         }
-                        strokes[strokes.count - 1].append(value.location)
                     }
-                    .onEnded { _ in
-                        drawing = false
-                        voice.say(.sound(grapheme))
-                    })
-            .accessibilityElement()
-            .accessibilityLabel("Trace the letter \(grapheme)")
-            .accessibilityIdentifier("Trace")
-            RoundButton(icon: "arrow.counterclockwise", label: "Start again", size: 56) { strokes = [] }
-                .opacity(strokes.isEmpty ? 0 : 1)
+                    .onEnded { _ in tracer.lift() })
         }
+        .accessibilityElement()
+        .accessibilityLabel("Trace the letter \(grapheme)")
+        .accessibilityIdentifier("Trace")
         .onAppear {
-            voice.say(.pause(0.4), .text("Trace it with your finger."))
-            done()
+            voice.say(.pause(0.4), .line(.trace))
+            allow()
         }
+    }
+
+    private func drawLetter(_ context: GraphicsContext) {
+        for (i, points) in tracer.strokes.enumerated() {
+            context.stroke(path(points[...]), with: .color(Palette.card), style: StrokeStyle(lineWidth: 19, lineCap: .round, lineJoin: .round))
+            context.stroke(path(points[...]), with: .color(Palette.line), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [0.5, 6]))
+            let grown = i < tracer.stroke ? points.count - 1 : i == tracer.stroke ? tracer.reached : 0
+            guard grown > 0 else { continue }
+            context.stroke(path(points[...grown]), with: .color(Palette.sageDeep), style: StrokeStyle(lineWidth: 5.5, lineCap: .round, lineJoin: .round))
+            for j in stride(from: 3, through: grown, by: 4) {
+                let a = points[j - 1], b = points[j]
+                let angle = atan2(b.y - a.y, b.x - a.x) + (j / 4 % 2 == 0 ? 1 : -1) * 0.95
+                let size = min(1, CGFloat(grown - j) / 5 + 0.3)
+                var leaf = context
+                leaf.translateBy(x: b.x, y: b.y)
+                leaf.rotate(by: .radians(angle))
+                leaf.scaleBy(x: size, y: size)
+                var shape = Path()
+                shape.move(to: .zero)
+                shape.addQuadCurve(to: CGPoint(x: 14, y: 0), control: CGPoint(x: 6, y: -7))
+                shape.addQuadCurve(to: .zero, control: CGPoint(x: 6, y: 7))
+                leaf.fill(shape, with: .color(Color(hex: j / 4 % 2 == 0 ? "#8fab84" : "#6c8d6e")))
+            }
+        }
+    }
+
+    private func path(_ points: ArraySlice<CGPoint>) -> Path {
+        var path = Path()
+        path.addLines(Array(points))
+        return path
     }
 }
 
-/// Hear a sound, choose its letter. A wrong tile says its own sound and fades.
+/// Hear a sound, or a picture's name, and choose the letter that makes it.
+/// A wrong tile says its own sound and fades.
 struct FindView: View {
     let target: String
     let options: [String]
+    /// When set, she listens for this word's first sound.
+    let word: Word?
     let answer: (String, Bool) -> Void
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
@@ -100,12 +138,18 @@ struct FindView: View {
     @State private var found = false
 
     var body: some View {
-        VStack(spacing: 56 * k) {
-            RoundButton(icon: "ear", label: "Hear it again", size: 96 * k, action: ask)
+        VStack(spacing: 44 * k) {
+            if let word {
+                Button { voice.say(.text(word.text)) } label: { PictureCard(picture: word.picture, size: 190 * k) }
+                    .buttonStyle(QuietPress())
+                    .accessibilityLabel("Hear it again")
+            } else {
+                RoundButton(icon: "ear", label: "Hear it again", size: 96 * k) { voice.say(clue) }
+            }
             HStack(spacing: 16) {
                 ForEach(options, id: \.self) { option in
                     Button { choose(option) } label: {
-                        LetterTile(text: option, size: 104 * k,
+                        LetterTile(text: option, size: 100 * k,
                                    fill: found && option == target ? Palette.sage : Palette.card,
                                    faded: tried.contains(option) || (found && option != target))
                     }
@@ -118,20 +162,28 @@ struct FindView: View {
         }
         .animation(.easeInOut(duration: 0.4), value: tried)
         .animation(.easeInOut(duration: 0.4), value: found)
-        .onAppear { voice.say(.pause(0.4), .text("Find"), .sound(target)) }
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: found)
+        .onAppear { voice.say([.pause(0.4)] + question) }
     }
 
-    private func ask() { voice.say(.sound(target)) }
+    private var clue: [Voice.Part] {
+        if let word { return [.text(word.text)] }
+        return [.sound(target), .pause(0.2), .example(target)]
+    }
+
+    private var question: [Voice.Part] {
+        word == nil ? [.line(.which)] + clue : clue + [.pause(0.3), .line(.starts)]
+    }
 
     private func choose(_ option: String) {
         if option == target {
             found = true
             answer(target, tried.isEmpty)
-            voice.say(.sound(target))
+            voice.say([.sound(target)] + (word.map { [.pause(0.3), .text($0.text)] } ?? []))
             done()
         } else {
             tried.insert(option)
-            voice.say(.text("That says"), .sound(option), .pause(0.4), .text("Find"), .sound(target))
+            voice.say([.line(.thatSays), .sound(option), .pause(0.5)] + question)
         }
     }
 }

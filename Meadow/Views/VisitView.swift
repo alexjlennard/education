@@ -1,83 +1,122 @@
 import SwiftUI
 
-/// One short visit. She moves on when she presses the arrow, never on a timer.
+/// One short visit. Her plant stands at the bottom of the screen and grows a
+/// little with every answer. She moves on when she presses the arrow, never on a timer.
 struct VisitView: View {
+    /// Settled when the visit opens. The view is rebuilt whenever progress is
+    /// saved, and the shuffled letters must not change under her finger.
+    private struct Start {
+        let steps: [Step]
+        let isReread: Bool
+        let before: Double
+        let after: Double
+    }
+
     let visit: Visit
     let close: () -> Void
 
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
-    /// Kept as state: the view is rebuilt whenever progress is saved, and the
-    /// shuffled letters must not change under her finger.
-    @State private var steps: [Step]
+    @State private var start: Start
     @State private var index = 0
     @State private var ready = false
+    @State private var solved = 0
 
     init(visit: Visit, progress: ReadingProgress, close: @escaping () -> Void) {
         self.visit = visit
         self.close = close
+        let curriculum = Curriculum.shared
         var rng = SystemRandomNumberGenerator()
-        _steps = State(initialValue: VisitPlan(curriculum: .shared, progress: progress).steps(for: visit, using: &rng))
+        let stages = Double(curriculum.lessons[visit.lesson].stages.count)
+        let done = progress.stagesDone(visit.lesson)
+        _start = State(initialValue: Start(
+            steps: VisitPlan(curriculum: curriculum, progress: progress).steps(for: visit, using: &rng),
+            isReread: done > visit.stage.rawValue,
+            before: progress.growth(visit.lesson, in: curriculum),
+            after: Double(max(done, visit.stage.rawValue + 1)) / stages))
+    }
+
+    /// The last quarter of the growing waits for the watering can.
+    private var growth: Double {
+        start.before + (start.after - start.before) * 0.75 * Double(solved) / Double(max(start.steps.count, 1))
     }
 
     var body: some View {
         GeometryReader { geo in
-            ZStack {
-                Palette.paper.ignoresSafeArea()
-                if index < steps.count {
+            let k: CGFloat = min(geo.size.width, geo.size.height) > 700 ? 1.5 : 1
+            let ground = min(170 * k, geo.size.height * 0.23)
+            ZStack(alignment: .bottom) {
+                Backdrop(ground: ground)
+                if index < start.steps.count {
                     VStack(spacing: 0) {
-                        topBar
-                        stepView(steps[index], size: geo.size)
+                        HStack {
+                            RoundButton(icon: "xmark", label: "Leave", size: 44, action: leave)
+                            Spacer()
+                        }
+                        .padding(.top, 12)
+                        stepView(start.steps[index], width: min(geo.size.width - 40, 920))
                             .frame(maxWidth: 920, maxHeight: .infinity)
                             .frame(maxWidth: .infinity)
                             .id(index)
                             .transition(.opacity)
-                        RoundButton(icon: "arrow.right", label: "Next", filled: true, size: 80, action: advance)
-                            .opacity(ready ? 1 : 0)
-                            .disabled(!ready)
-                            .accessibilityHidden(!ready)
-                            .padding(.bottom, 24)
+                        bed(height: ground, k: k)
                     }
                     .padding(.horizontal, 20)
                 } else {
-                    EndView(lesson: visit.lesson, close: leave)
+                    WaterView(lesson: visit.lesson, color: seed, from: growth, to: start.after,
+                              isReread: start.isReread, close: leave)
                         .transition(.opacity)
                 }
             }
-            .environment(\.roomScale, min(geo.size.width, geo.size.height) > 700 ? 1.5 : 1)
+            .environment(\.roomScale, k)
             .animation(.easeInOut(duration: 0.4), value: index)
             .animation(.easeInOut(duration: 0.4), value: ready)
         }
         .onDisappear { voice.stop() }
     }
 
-    private var topBar: some View {
-        HStack(spacing: 16) {
-            RoundButton(icon: "xmark", label: "Leave", size: 44, action: leave)
-            GeometryReader { bar in
-                Capsule().fill(Palette.line.opacity(0.5))
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(Palette.sage)
-                            .frame(width: bar.size.width * CGFloat(index + 1) / CGFloat(max(steps.count, 1)))
-                    }
-            }
-            .frame(height: 6)
-            .accessibilityHidden(true)
+    private var seed: Int { store.progress.seeds[visit.lesson] ?? 0 }
+
+    private func bed(height: CGFloat, k: CGFloat) -> some View {
+        ZStack(alignment: .bottom) {
+            PlantInBed(plant: Plant.all[visit.lesson], color: seed, growth: growth)
+                .frame(height: height * 1.05)
+                .animation(.easeInOut(duration: 1.4), value: growth)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RoundButton(icon: "arrow.right", label: "Next", filled: true, size: 80 * min(k, 1.25), action: advance)
+                .opacity(ready ? 1 : 0)
+                .disabled(!ready)
+                .accessibilityHidden(!ready)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.bottom, 20)
         }
-        .padding(.top, 12)
+        .frame(height: height)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
-    private func stepView(_ step: Step, size: CGSize) -> some View {
-        let done = { ready = true }
+    private func stepView(_ step: Step, width: CGFloat) -> some View {
+        let allow = { ready = true }
+        let done = {
+            ready = true
+            solved = index + 1
+        }
         let answer: (String, Bool) -> Void = { store.progress.recordAnswer($0, firstTry: $1) }
         switch step {
+        case .seed:
+            SeedView(plant: Plant.all[visit.lesson], chosen: store.progress.seeds[visit.lesson]) {
+                store.progress.seeds[visit.lesson] = $0
+                done()
+            }
         case .meet(let g): MeetView(grapheme: g, done: done)
-        case .trace(let g): TraceView(grapheme: g, done: done)
-        case .find(let target, let options): FindView(target: target, options: options, answer: answer, done: done)
-        case .blend(let word): BlendView(word: word, width: min(size.width - 40, 920), done: done)
-        case .build(let word, let tray):
-            BuildView(word: word, tray: tray, width: min(size.width - 40, 920), answer: answer, done: done)
+        case .trace(let g): TraceView(grapheme: g, allow: allow, done: done)
+        case .find(let target, let options):
+            FindView(target: target, options: options, word: nil, answer: answer, done: done)
+        case .starts(let word, let options):
+            FindView(target: word.graphemes[0], options: options, word: word, answer: answer, done: done)
+        case .blend(let word): BlendView(word: word, width: width, done: done)
+        case .match(let word, let options): MatchView(word: word, options: options, width: width, done: done)
+        case .build(let word, let tray): BuildView(word: word, tray: tray, width: width, answer: answer, done: done)
         case .heart(let word): HeartView(word: word, done: done)
         case .page(let page):
             PageView(page: page, hearts: Curriculum.shared.heartWords(through: visit.lesson), done: done)
@@ -88,29 +127,228 @@ struct VisitView: View {
         voice.stop()
         ready = false
         index += 1
-        if index == steps.count { store.progress.finish(visit, on: ReadingProgress.day()) }
+        solved = max(solved, index)
+        if index == start.steps.count { store.progress.finish(visit, on: ReadingProgress.day()) }
     }
 
     private func leave() {
         voice.stop()
+        voice.stopEffect()
         close()
     }
 }
 
-struct EndView: View {
-    let lesson: Int
-    let close: () -> Void
-
-    @EnvironmentObject private var store: ProgressStore
-    @EnvironmentObject private var voice: Voice
+/// Paper sky and a low green hill for the plant to stand on.
+struct Backdrop: View {
+    let ground: CGFloat
 
     var body: some View {
-        let stages = Curriculum.shared.lessons[lesson].stages.count
-        VStack(spacing: 48) {
-            PlantView(kind: lesson, stage: store.progress.stagesDone(lesson), of: stages)
-                .frame(width: 260, height: 260)
-            RoundButton(icon: "checkmark", label: "All done", filled: true, size: 80, action: close)
+        ZStack(alignment: .bottom) {
+            Palette.paper
+            Canvas { context, size in
+                for (lift, bend, color) in [(ground * 0.82, 26.0, Palette.grass), (ground * 0.5, -18.0, Palette.grassDeep)] {
+                    let y = size.height - lift
+                    var path = Path()
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addCurve(to: CGPoint(x: size.width, y: y), control1: CGPoint(x: size.width * 0.3, y: y - bend),
+                                  control2: CGPoint(x: size.width * 0.7, y: y + bend))
+                    path.addLine(to: CGPoint(x: size.width, y: size.height))
+                    path.addLine(to: CGPoint(x: 0, y: size.height))
+                    path.closeSubpath()
+                    context.fill(path, with: .color(color))
+                }
+            }
         }
-        .onAppear { voice.say(.pause(0.5), .text("Your plant grew. All done.")) }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+struct PlantInBed: View {
+    let plant: Plant
+    let color: Int
+    let growth: Double
+
+    var body: some View {
+        PlantView(plant: plant, color: color, growth: growth)
+            .drift(.sway)
+            .background(alignment: .bottom) {
+                GeometryReader { geo in
+                    Ellipse().fill(Palette.soil)
+                        .frame(width: geo.size.width * 0.42, height: geo.size.height * 0.09)
+                        .position(x: geo.size.width / 2, y: geo.size.height * 225 / 240)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Your \(plant.name)")
+            .accessibilityIdentifier("Plant")
+    }
+}
+
+/// She picks the colour her plant will be.
+struct SeedView: View {
+    let plant: Plant
+    let chosen: Int?
+    let choose: (Int) -> Void
+    @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
+
+    var body: some View {
+        HStack(spacing: 18 * k) {
+            ForEach(plant.colors.indices, id: \.self) { i in
+                Button { choose(i) } label: {
+                    Seed(color: Color(hex: plant.colors[i][0]))
+                        .frame(width: 44 * k, height: 60 * k)
+                        .frame(width: 104 * k, height: 128 * k)
+                        .background(RoundedRectangle(cornerRadius: 26 * k).fill(chosen == i ? Palette.sage : Palette.card))
+                        .overlay(RoundedRectangle(cornerRadius: 26 * k).stroke(Palette.line, lineWidth: 1.5))
+                }
+                .buttonStyle(QuietPress())
+                .accessibilityLabel("Seed \(i + 1)")
+                .accessibilityIdentifier("Seed \(i + 1)")
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: chosen)
+        .onAppear { voice.say(.pause(0.4), .line(.seed)) }
+    }
+}
+
+/// The end of a visit. She holds the watering can over the plant and it grows
+/// as she pours. A finished plant brings an animal to the meadow.
+struct WaterView: View {
+    let lesson: Int
+    let color: Int
+    let from: Double
+    let to: Double
+    let isReread: Bool
+    let close: () -> Void
+
+    @EnvironmentObject private var voice: Voice
+    @Environment(\.roomScale) private var k
+    @State private var water = 0.0
+    @State private var can: CGPoint?
+    @State private var pouring: Task<Void, Never>?
+    @State private var visitorArrived = false
+    @State private var finished = false
+
+    private var bloomed: Bool { to >= 1 && !isReread }
+
+    var body: some View {
+        GeometryReader { geo in
+            let plantHeight = min(geo.size.height * 0.48, geo.size.width * 0.95)
+            let canSize = 120 * k
+            let foot = geo.size.height - min(170 * k, geo.size.height * 0.23) * 0.55
+            ZStack {
+                PlantInBed(plant: Plant.all[lesson], color: color, growth: from + (to - from) * water)
+                    .frame(height: plantHeight)
+                    .position(x: geo.size.width / 2, y: foot - plantHeight * 0.44)
+                if bloomed {
+                    let size = plantHeight * 0.42
+                    Art(Plant.all[lesson].spot.visitor.art)
+                        .frame(width: size, height: size)
+                        .position(x: visitorArrived ? geo.size.width / 2 + plantHeight * 0.36 : geo.size.width + size, y: foot + 4 - size * 0.4)
+                }
+                if !finished {
+                    let rest = CGPoint(x: geo.size.width * 0.24, y: geo.size.height * 0.2)
+                    let place = can ?? rest
+                    if pouring != nil { Drops(from: CGPoint(x: place.x + canSize * 0.44, y: place.y - canSize * 0.05), to: foot, size: k) }
+                    Art("can")
+                        .frame(width: canSize, height: canSize)
+                        .rotationEffect(.degrees(pouring == nil ? 0 : 24))
+                        .position(place)
+                        .animation(.easeOut(duration: 0.25), value: pouring == nil)
+                }
+                VStack {
+                    Spacer()
+                    RoundButton(icon: "checkmark", label: "All done", filled: true, size: 80 * min(k, 1.25), action: close)
+                        .opacity(finished ? 1 : 0)
+                        .disabled(!finished)
+                        .accessibilityHidden(!finished)
+                        .padding(.bottom, 24)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 20)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard !finished else { return }
+                        can = CGPoint(x: value.location.x - canSize * 0.3, y: value.location.y - canSize * 0.2)
+                        startPouring()
+                    }
+                    .onEnded { _ in stopPouring() })
+            .accessibilityAction(named: "Water the plant") { finish() }
+        }
+        .animation(.easeInOut(duration: 0.5), value: finished)
+        .onAppear {
+            if isReread {
+                water = 1
+                finished = true
+            } else {
+                voice.say(.pause(0.5), .line(.thirsty))
+            }
+        }
+        .onDisappear {
+            pouring?.cancel()
+            voice.stopEffect()
+        }
+    }
+
+    private func startPouring() {
+        guard pouring == nil else { return }
+        voice.play(.water)
+        pouring = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled else { return }
+                water = min(1, water + 0.017)
+                if water >= 1 { finish() }
+            }
+        }
+    }
+
+    private func stopPouring() {
+        pouring?.cancel()
+        pouring = nil
+        voice.stopEffect()
+    }
+
+    private func finish() {
+        guard !finished else { return }
+        stopPouring()
+        water = 1
+        finished = true
+        voice.play(.grow)
+        guard bloomed else {
+            voice.say(.pause(1.2), .line(.grew))
+            return
+        }
+        let plant = Plant.all[lesson]
+        voice.say(.pause(1.2), .text(plant.introduction), .pause(0.6), .line(.visitor), .pause(0.2), .text(plant.spot.visitor.art))
+        withAnimation(.easeInOut(duration: 2.6).delay(2.6)) { visitorArrived = true }
+    }
+}
+
+struct Drops: View {
+    let from: CGPoint
+    let to: CGFloat
+    let size: CGFloat
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
+            Canvas { context, _ in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                for i in 0..<9 {
+                    let phase = (time * 1.1 + Double(i) / 9).truncatingRemainder(dividingBy: 1)
+                    let x = from.x + CGFloat(i % 3 - 1) * 9 * size + CGFloat(phase) * 14 * size
+                    let y = from.y + (to - from.y) * CGFloat(phase * phase)
+                    let drop = CGRect(x: x - 3 * size, y: y, width: 6 * size, height: 11 * size)
+                    context.fill(Path(ellipseIn: drop), with: .color(Color(hex: "#8fb0bd").opacity(0.85)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

@@ -3,128 +3,144 @@ import XCTest
 /// Plays real visits by touch and keeps a picture of every kind of screen.
 final class MeadowUITests: XCTestCase {
     private let app = XCUIApplication()
+    private var pictured: Set<String> = []
 
     override func setUp() { continueAfterFailure = false }
 
     private func launch(_ arguments: String...) {
-        app.launchArguments = ["-fresh"] + arguments
+        app.launchArguments = ["-fresh", "-still", "-hour", "10"] + arguments
         app.launch()
     }
 
     private func snap(_ name: String) {
-        Thread.sleep(forTimeInterval: 0.8)
+        guard pictured.insert(name).inserted else { return }
+        Thread.sleep(forTimeInterval: 1.3)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
     }
 
-    private func next() {
-        let button = app.buttons["Next"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        button.tap()
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func drag(_ element: XCUIElement, _ from: CGVector, _ to: CGVector) {
+        element.coordinate(withNormalizedOffset: from).press(
+            forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: to), withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
-    private func waitForNewStep() { Thread.sleep(forTimeInterval: 0.8) }
+    /// Answers whatever is on screen until the watering can appears.
+    private func playVisit() {
+        for _ in 0..<16 {
+            Thread.sleep(forTimeInterval: 0.6)
+            guard app.buttons["Leave"].exists else { return }
+            if app.buttons["Seed 2"].exists {
+                snap("02-seed")
+                app.buttons["Seed 2"].tap()
+            } else if app.buttons["Letter"].exists {
+                snap("03-meet")
+            } else if element("Trace").exists {
+                trace()
+            } else if app.buttons["Right tile"].exists {
+                snap(app.buttons["Hear it again"].frame.height > 170 ? "06-first-sound" : "05-find")
+                app.buttons["Right tile"].tap()
+            } else if app.buttons["Right picture"].exists {
+                snap("08-match")
+                app.buttons["Right picture"].tap()
+            } else if element("Sound tiles").exists {
+                drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
+                app.buttons["Hear the word"].tap()
+                snap("07-blend")
+            } else if app.buttons["Picture"].exists {
+                snap("11-page-covered")
+                app.buttons["Picture"].tap()
+                snap("12-page-open")
+            } else if app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Tray '")).firstMatch.exists {
+                build()
+            }
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5))
+            app.buttons["Next"].tap()
+        }
+    }
+
+    private func trace() {
+        let pad = element("Trace")
+        guard pad.label.hasSuffix(" t") else { return snap("04-trace") }
+        let size = pad.frame.size
+        let k: CGFloat = min(app.frame.width, app.frame.height) > 700 ? 1.5 : 1
+        let unit = min(size.width / 144, size.height / 184, 3 * k)
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGVector {
+            CGVector(dx: 0.5 + (x - 50) * unit / size.width, dy: 0.5 + (y - 70) * unit / size.height)
+        }
+        drag(pad, at(46, 12), at(47, 90))
+        snap("04-trace-vine")
+        drag(pad, at(47, 90), at(67, 99))
+        drag(pad, at(26, 42), at(70, 42))
+        snap("04-trace-done")
+    }
+
+    /// Tries the letters until the word is built.
+    private func build() {
+        snap("09-build")
+        for _ in 0..<5 where !app.buttons["Next"].exists {
+            for tile in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Tray '")).allElementsBoundByIndex
+            where !app.buttons["Next"].exists && tile.exists && tile.isEnabled {
+                tile.tap()
+            }
+        }
+        snap("10-build-done")
+    }
+
+    private func water(_ name: String) {
+        XCTAssertTrue(element("Plant").waitForExistence(timeout: 5))
+        snap("13-water")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).press(forDuration: 5)
+        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 5)
+        snap(name)
+        app.buttons["All done"].tap()
+        XCTAssertTrue(element("Grown-ups").waitForExistence(timeout: 5))
+    }
 
     func testFirstVisitGrowsThePlant() {
         launch()
         snap("01-home-new")
         app.buttons["Next lesson"].tap()
-        for i in 0..<2 {
-            XCTAssertTrue(app.buttons["Letter"].waitForExistence(timeout: 5))
-            if i == 0 { snap("02-meet") }
-            next()
-            let pad = app.descendants(matching: .any)["Trace"].firstMatch
-            XCTAssertTrue(pad.waitForExistence(timeout: 5))
-            pad.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.4))
-                .press(forDuration: 0.1, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7)))
-            if i == 0 { snap("03-trace") }
-            next()
-        }
-        for i in 0..<4 {
-            waitForNewStep()
-            XCTAssertTrue(app.buttons["Right tile"].waitForExistence(timeout: 5))
-            if i == 0 {
-                app.buttons["Other tile"].firstMatch.tap()
-                snap("04-find-gentle-miss")
-            }
-            app.buttons["Right tile"].tap()
-            next()
-        }
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
-        snap("05-end")
-        app.buttons["All done"].tap()
-        XCTAssertTrue(app.buttons["Next lesson"].waitForExistence(timeout: 5))
-        snap("06-home-sprout")
+        playVisit()
+        water("14-grew")
+        snap("15-home-first-plant")
     }
 
     func testWordsVisit() {
         launch("-visit", "6,1")
-        for _ in 0..<2 {
-            waitForNewStep()
-            app.buttons["Right tile"].tap()
-            next()
-        }
-        for i in 0..<4 {
-            waitForNewStep()
-            let tiles = app.descendants(matching: .any)["Sound tiles"].firstMatch
-            XCTAssertTrue(tiles.waitForExistence(timeout: 5))
-            tiles.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).press(
-                forDuration: 0.1, thenDragTo: tiles.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)),
-                withVelocity: .slow, thenHoldForDuration: 0.1)
-            if i == 0 { snap("07-blend") }
-            app.buttons["Hear the word"].tap()
-            if i == 0 { snap("08-blend-revealed") }
-            next()
-        }
-        for (i, word) in [["n", "e", "s", "t"], ["t", "e", "n", "t"]].enumerated() {
-            waitForNewStep()
-            if i == 0 { snap("09-build") }
-            for letter in word {
-                Thread.sleep(forTimeInterval: 0.6)
-                let tile = app.buttons.matching(identifier: "Tray \(letter)")
-                    .allElementsBoundByIndex.first { $0.isEnabled }
-                if tile == nil { snap("99-missing-\(letter)") }
-                XCTAssertNotNil(tile, "\(letter) in \(word); tray: \(app.buttons.allElementsBoundByIndex.map(\.identifier))")
-                tile?.tap()
-            }
-            if i == 0 { snap("10-build-done") }
-            next()
-        }
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+        playVisit()
+        water("14-grew-words")
     }
 
-    func testStoryVisit() {
-        launch("-visit", "8,2")
-        for _ in 0..<2 {
-            waitForNewStep()
-            let tiles = app.descendants(matching: .any)["Sound tiles"].firstMatch
-            tiles.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).press(
-                forDuration: 0.1, thenDragTo: tiles.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)),
-                withVelocity: .slow, thenHoldForDuration: 0.1)
-            app.buttons["Hear the word"].tap()
-            next()
-        }
-        waitForNewStep()
-        snap("11-heart-word")
-        next()
-        for i in 0..<5 {
-            waitForNewStep()
-            if i == 0 { snap("12-story-before") }
-            app.buttons["Picture"].tap()
-            if i == 0 { snap("13-story-after") }
-            next()
-        }
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+    func testStoryVisitBringsAnAnimal() {
+        launch("-grown", "8", "-visit", "8,2")
+        playVisit()
+        water("16-bloom-and-visitor")
+        XCTAssertTrue(element("Visitor hen").waitForExistence(timeout: 5))
+        snap("17-home-with-hen")
+    }
+
+    func testMeadowThroughTheDay() {
+        launch("-grown", "13")
+        snap("18-meadow-day")
+        app.swipeRight()
+        snap("19-meadow-scrolled")
+        app.launchArguments = ["-fresh", "-still", "-grown", "9", "-hour", "18"]
+        app.launch()
+        snap("20-meadow-evening")
+        app.launchArguments = ["-fresh", "-still", "-grown", "9", "-hour", "22"]
+        app.launch()
+        snap("21-meadow-night")
     }
 
     func testGrownUps() {
         launch()
-        app.descendants(matching: .any)["Grown-ups"].firstMatch.press(forDuration: 2.6)
+        element("Grown-ups").press(forDuration: 2.6)
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
-        snap("14-grown-ups")
-        app.staticTexts["Record the letter sounds"].tap()
-        snap("15-record")
+        snap("22-grown-ups")
     }
 }

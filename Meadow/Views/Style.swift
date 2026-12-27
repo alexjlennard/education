@@ -11,13 +11,9 @@ enum Palette {
     static let sageDeep = Color(red: 0.373, green: 0.471, blue: 0.392)
     static let clay = Color(red: 0.796, green: 0.627, blue: 0.525)
     static let sky = Color(red: 0.859, green: 0.886, blue: 0.878)
-    static let petals: [Color] = [
-        Color(red: 0.82, green: 0.65, blue: 0.60),
-        Color(red: 0.86, green: 0.77, blue: 0.56),
-        Color(red: 0.68, green: 0.67, blue: 0.78),
-        Color(red: 0.92, green: 0.89, blue: 0.83),
-        Color(red: 0.62, green: 0.73, blue: 0.78),
-    ]
+    static let grass = Color(red: 0.698, green: 0.776, blue: 0.635)
+    static let grassDeep = Color(red: 0.647, green: 0.737, blue: 0.580)
+    static let soil = Color(red: 0.69, green: 0.54, blue: 0.42)
 }
 
 private struct RoomScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
@@ -83,17 +79,68 @@ struct LetterTile: View {
     }
 }
 
-/// A picture that arrives only after the reading, so it can't be used to guess.
-struct SoftPicture: View {
-    let picture: String
-    var size: CGFloat = 84
+/// One drawing from the art catalog.
+struct Art: View {
+    let name: String
+
+    init(_ name: String) { self.name = name }
 
     var body: some View {
-        Text(picture)
-            .font(.system(size: size))
-            .minimumScaleFactor(0.4)
-            .lineLimit(1)
-            .saturation(0.65)
+        Image("Art/\(name)")
+            .resizable()
+            .aspectRatio(contentMode: .fit)
             .accessibilityHidden(true)
     }
+}
+
+/// A picture on a card, the same size as its neighbours.
+struct PictureCard: View {
+    let picture: String
+    var size: CGFloat
+    var fill: Color = Palette.card
+    var faded = false
+
+    var body: some View {
+        Art(picture)
+            .padding(size * 0.1)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.2).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.2).stroke(Palette.line, lineWidth: 1.5))
+            .opacity(faded ? 0.3 : 1)
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        self.init(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
+    }
+}
+
+/// Slow, small movement that never stops or asks for attention.
+struct Drift: ViewModifier {
+    enum Kind { case sway, bob, glow }
+    let kind: Kind
+    var seed = 0
+    @EnvironmentObject private var store: ProgressStore
+    @State private var on = false
+
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(kind == .sway ? (on ? 1.6 : -1.6) : 0), anchor: .bottom)
+            .offset(y: kind == .bob ? (on ? -3 : 2) : 0)
+            .scaleEffect(kind == .glow ? (on ? 1.07 : 1) : 1)
+            .onAppear {
+                guard Self.allowed, store.progress.gentleMovement else { return }
+                withAnimation(.easeInOut(duration: 2.8 + Double(seed % 5) * 0.4).repeatForever(autoreverses: true)) { on = true }
+            }
+    }
+
+    static var allowed: Bool {
+        !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.arguments.contains("-still")
+    }
+}
+
+extension View {
+    func drift(_ kind: Drift.Kind, seed: Int = 0) -> some View { modifier(Drift(kind: kind, seed: seed)) }
 }

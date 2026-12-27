@@ -11,9 +11,12 @@ final class MeadowTests: XCTestCase {
             for word in lesson.words {
                 XCTAssertEqual(word.graphemes, curriculum.split(word.text))
                 XCTAssertTrue(known.isSuperset(of: word.graphemes), "\(word.text) in lesson \(i + 1)")
+                if !word.picture.isEmpty { XCTAssertNotNil(UIImage(named: "Art/\(word.picture)"), word.picture) }
             }
             for page in lesson.pages {
-                XCTAssertFalse(page.picture.isEmpty, page.text)
+                for art in [page.scene.background] + page.scene.sprites.map(\.art) {
+                    XCTAssertNotNil(UIImage(named: "Art/\(art)"), art)
+                }
                 for raw in page.text.split(separator: " ") {
                     let word = raw.trimmingCharacters(in: .punctuationCharacters).lowercased()
                     XCTAssertTrue(hearts.contains(word) || known.isSuperset(of: curriculum.split(word)),
@@ -35,6 +38,11 @@ final class MeadowTests: XCTestCase {
                     XCTAssertTrue(options.contains(target))
                     XCTAssertGreaterThan(options.count, 1)
                     XCTAssertEqual(Set(options.map(curriculum.sound(of:))).count, options.count)
+                }
+                for case .match(let word, let options) in steps {
+                    XCTAssertTrue(options.contains(word))
+                    XCTAssertGreaterThan(options.count, 1)
+                    XCTAssertEqual(Set(options.map(\.picture)).count, options.count)
                 }
             }
         }
@@ -87,5 +95,57 @@ final class MeadowTests: XCTestCase {
         progress.recordAnswer("m", firstTry: false)
         let data = try JSONEncoder().encode(progress)
         XCTAssertEqual(try JSONDecoder().decode(ReadingProgress.self, from: data), progress)
+    }
+
+    @MainActor
+    func testEverythingSaidHasARecording() {
+        var said = Line.allCases.map(\.rawValue) + Plant.all.map(\.introduction) + Plant.all.map(\.spot.visitor.art)
+        for lesson in curriculum.lessons {
+            said += lesson.words.map(\.text) + lesson.heartWords + lesson.pages.map(\.text)
+            for page in lesson.pages {
+                said += page.text.split(separator: " ").map { $0.trimmingCharacters(in: .punctuationCharacters) }
+            }
+        }
+        for grapheme in curriculum.graphemes {
+            said.append(Voice.example(for: grapheme.text))
+            XCTAssertNotNil(Voice.recording(ofSound: grapheme.sound), grapheme.sound)
+            XCTAssertNotNil(UIImage(named: "Art/\(grapheme.picture)"), grapheme.picture)
+        }
+        for text in Set(said) { XCTAssertNotNil(Voice.recording(of: text), text) }
+    }
+
+    func testEveryLetterCanBeTracedAndScribblesDoNot() {
+        for grapheme in curriculum.graphemes {
+            var tracer = Tracer(grapheme.text)
+            XCTAssertFalse(tracer.isDone, grapheme.text)
+            for stroke in tracer.strokes {
+                // A small, wobbly finger.
+                for (i, point) in stroke.enumerated() {
+                    let wobble: CGFloat = i % 4 < 2 ? 5 : -5
+                    _ = tracer.move(to: CGPoint(x: point.x + wobble, y: point.y + wobble))
+                }
+                tracer.lift()
+            }
+            XCTAssertTrue(tracer.isDone, grapheme.text)
+        }
+        var scribble = Tracer("a")
+        for i in 0..<40 { _ = scribble.move(to: CGPoint(x: i % 2 == 0 ? 0 : 100, y: CGFloat(i) * 3)) }
+        XCTAssertFalse(scribble.isDone)
+    }
+
+    func testEveryLessonHasAPlantAndAnimal() {
+        XCTAssertEqual(Plant.all.count, curriculum.lessons.count)
+        for (plant, lesson) in zip(Plant.all, curriculum.lessons) {
+            XCTAssertEqual(plant.spot.visitor.art, lesson.visitor)
+            XCTAssertEqual(plant.colors.count, 3)
+        }
+    }
+
+    func testProgressFromTheFirstVersionStillLoads() throws {
+        let old = #"{"finished":{"0":2,"1":1},"needsPractice":{"s":2},"startLesson":0,"dailyVisits":3,"lastDay":"x","visitsOnLastDay":1}"#
+        let progress = try JSONDecoder().decode(ReadingProgress.self, from: Data(old.utf8))
+        XCTAssertEqual(progress.stagesDone(0), 2)
+        XCTAssertEqual(progress.dailyVisits, 3)
+        XCTAssertTrue(progress.softSounds)
     }
 }

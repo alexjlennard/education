@@ -1,37 +1,35 @@
 name: iOS
 on: [push]
 permissions:
-  contents: read
+  contents: write
 jobs:
   test:
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: phone, name: "iPhone 1[67]" }
+          - { device: pad, name: "iPad" }
     steps:
       - uses: actions/checkout@v4
-      - name: Lessons are up to date
-        run: python3 tools/make_curriculum.py && git diff --exit-code Meadow/Resources/curriculum.json
+      - name: Lessons and letters are up to date
+        run: python3 tools/make_curriculum.py && python3 tools/make_strokes.py && git diff --exit-code Meadow/Resources
       - name: Build and test
         run: |
           set -o pipefail
-          xcodebuild -version
-          phone=$(xcrun simctl list devices available | grep -oE 'iPhone 1[67][^(]*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
-          xcodebuild test -project Meadow.xcodeproj -scheme Meadow -destination "id=$phone" \
-            -resultBundlePath build/phone.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning:.*swift|Test Case|Executed|\*\*|failed"
-      - name: Build and test on iPad
-        if: always()
-        run: |
-          set -o pipefail
-          pad=$(xcrun simctl list devices available | grep -oE 'iPad [^(]*(\([^)]*\) )*\([0-9A-F-]{36}' | head -1 | grep -oE '[0-9A-F-]{36}$')
-          xcodebuild test -project Meadow.xcodeproj -scheme Meadow -destination "id=$pad" -only-testing:MeadowUITests \
-            -resultBundlePath build/pad.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|Test Case|Executed|\*\*|failed"
+          id=$(xcrun simctl list devices available | grep -E "${{ matrix.name }}" | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1)
+          xcodebuild test -project Meadow.xcodeproj -scheme Meadow -destination "id=$id" \
+            -resultBundlePath build/${{ matrix.device }}.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*(actor|unused|never)|Test Case.*(passed|failed)|Executed|\*\*"
       - name: Export screenshots
         if: always()
-        run: |
-          for d in phone pad; do
-            [ -d build/$d.xcresult ] && xcrun xcresulttool export attachments --path build/$d.xcresult --output-path build/shots/$d || true
-          done
-      - uses: actions/upload-artifact@v4
+        run: xcrun xcresulttool export attachments --path build/${{ matrix.device }}.xcresult --output-path build/shots/${{ matrix.device }}
+      - name: Save screenshots to the branch
         if: always()
-        with:
-          name: screenshots
-          path: build/shots
+        run: |
+          python3 tools/collect_screenshots.py build/shots docs/screens
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add docs/screens && git commit -m "Update ${{ matrix.device }} screenshots" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; done

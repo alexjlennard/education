@@ -4,211 +4,246 @@
    "text": "a",
    "sound": "a",
    "ipa": "æ",
-   "example": "ant"
+   "example": "ant",
+   "picture": "ant"
   },
   {
    "text": "t",
    "sound": "t",
    "ipa": "t",
-   "example": "tap"
+   "example": "tap",
+   "picture": "tap"
   },
   {
    "text": "s",
    "sound": "s",
    "ipa": "s",
-   "example": "sun"
+   "example": "sun",
+   "picture": "sun"
   },
   {
    "text": "p",
    "sound": "p",
    "ipa": "p",
-   "example": "pig"
+   "example": "pig",
+   "picture": "pig"
   },
   {
    "text": "i",
    "sound": "i",
    "ipa": "ɪ",
-   "example": "in"
+   "example": "igloo",
+   "picture": "igloo"
   },
   {
    "text": "n",
    "sound": "n",
    "ipa": "n",
-   "example": "net"
+   "example": "net",
+   "picture": "net"
   },
   {
    "text": "m",
    "sound": "m",
    "ipa": "m",
-   "example": "map"
+   "example": "map",
+   "picture": "map"
   },
   {
    "text": "d",
    "sound": "d",
    "ipa": "d",
-   "example": "dog"
+   "example": "dog",
+   "picture": "dog"
   },
   {
    "text": "g",
    "sound": "g",
    "ipa": "ɡ",
-   "example": "goat"
+   "example": "goat",
+   "picture": "goat"
   },
   {
    "text": "o",
    "sound": "o",
    "ipa": "ɒ",
-   "example": "on"
+   "example": "octopus",
+   "picture": "octopus"
   },
   {
    "text": "c",
    "sound": "k",
    "ipa": "k",
-   "example": "cat"
+   "example": "cat",
+   "picture": "cat"
   },
   {
    "text": "k",
    "sound": "k",
    "ipa": "k",
-   "example": "kid"
+   "example": "kite",
+   "picture": "kite"
   },
   {
    "text": "ck",
    "sound": "k",
    "ipa": "k",
-   "example": "duck"
+   "example": "duck",
+   "picture": "duck"
   },
   {
    "text": "e",
    "sound": "e",
    "ipa": "ɛ",
-   "example": "egg"
+   "example": "egg",
+   "picture": "egg"
   },
   {
    "text": "u",
    "sound": "u",
    "ipa": "ʌ",
-   "example": "up"
+   "example": "umbrella",
+   "picture": "umbrella"
   },
   {
    "text": "r",
    "sound": "r",
    "ipa": "ɹ",
-   "example": "red"
+   "example": "rat",
+   "picture": "rat"
   },
   {
    "text": "h",
    "sound": "h",
    "ipa": "h",
-   "example": "hat"
+   "example": "hat",
+   "picture": "hat"
   },
   {
    "text": "b",
    "sound": "b",
    "ipa": "b",
-   "example": "bed"
+   "example": "bed",
+   "picture": "bed"
   },
   {
    "text": "f",
    "sound": "f",
    "ipa": "f",
-   "example": "fan"
+   "example": "fish",
+   "picture": "fish"
   },
   {
    "text": "l",
    "sound": "l",
    "ipa": "l",
-   "example": "leg"
+   "example": "leg",
+   "picture": "leg"
   },
   {
    "text": "ff",
    "sound": "f",
    "ipa": "f",
-   "example": "off"
+   "example": "puff",
+   "picture": "puff"
   },
   {
    "text": "ll",
    "sound": "l",
    "ipa": "l",
-   "example": "bell"
+   "example": "bell",
+   "picture": "bell"
   },
   {
    "text": "ss",
    "sound": "s",
    "ipa": "s",
-   "example": "moss"
+   "example": "moss",
+   "picture": "moss"
   },
   {
    "text": "j",
    "sound": "j",
    "ipa": "dʒ",
-   "example": "jam"
+   "example": "jam",
+   "picture": "jam"
   },
   {
    "text": "v",
    "sound": "v",
    "ipa": "v",
-   "example": "van"
+   "example": "van",
+   "picture": "van"
   },
   {
    "text": "w",
    "sound": "w",
    "ipa": "w",
-   "example": "web"
+   "example": "web",
+   "picture": "web"
   },
   {
    "text": "x",
    "sound": "x",
    "ipa": "ks",
-   "example": "fox"
+   "example": "fox",
+   "picture": "fox"
   },
   {
    "text": "y",
    "sound": "y",
    "ipa": "j",
-   "example": "yes"
+   "example": "yak",
+   "picture": "yak"
   },
   {
    "text": "z",
    "sound": "z",
    "ipa": "z",
-   "example": "zip"
+   "example": "zip",
+   "picture": "zip"
   },
   {
    "text": "zz",
    "sound": "z",
    "ipa": "z",
-   "example": "buzz"
+   "example": "buzz",
+   "picture": "bee"
   },
   {
    "text": "qu",
    "sound": "qu",
    "ipa": "kw",
-   "example": "quilt"
+   "example": "quilt",
+   "picture": "quilt"
   },
   {
    "text": "sh",
    "sound": "sh",
    "ipa": "ʃ",
-   "example": "ship"
+   "example": "ship",
+   "picture": "ship"
   },
   {
    "text": "ch",
    "sound": "ch",
    "ipa": "tʃ",
-   "example": "chin"
+   "example": "chick",
+   "picture": "chick"
   },
   {
    "text": "th",
    "sound": "th",
    "ipa": "θ",
-   "example": "thin"
+   "example": "thumb",
+   "picture": "thumb"
   },
   {
    "text": "ng",
    "sound": "ng",
    "ipa": "ŋ",
-   "example": "ring"
+   "example": "king",
+   "picture": "king"
   }
  ],
  "lessons": [
@@ -228,6 +263,7 @@
      "picture": ""
     }
    ],
+   "visitor": "snail",
    "title": "",
    "pages": []
   },
@@ -263,7 +299,7 @@
       "a",
       "p"
      ],
-     "picture": "🚰"
+     "picture": "tap"
     },
     {
      "text": "sap",
@@ -275,6 +311,7 @@
      "picture": ""
     }
    ],
+   "visitor": "bee",
    "title": "",
    "pages": []
   },
@@ -294,7 +331,7 @@
       "i",
       "n"
      ],
-     "picture": "📌"
+     "picture": "pin"
     },
     {
      "text": "pan",
@@ -303,7 +340,7 @@
       "a",
       "n"
      ],
-     "picture": "🍳"
+     "picture": "pan"
     },
     {
      "text": "ant",
@@ -312,7 +349,7 @@
       "n",
       "t"
      ],
-     "picture": "🐜"
+     "picture": "ant"
     },
     {
      "text": "nap",
@@ -321,7 +358,7 @@
       "a",
       "p"
      ],
-     "picture": "😴"
+     "picture": "nap"
     },
     {
      "text": "sit",
@@ -339,26 +376,139 @@
       "i",
       "n"
      ],
-     "picture": "🥫"
+     "picture": "tin"
     }
    ],
+   "visitor": "ant",
    "title": "Tap",
    "pages": [
     {
      "text": "Nan sat.",
-     "picture": "👵🪑"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "seat",
+        "x": 120,
+        "y": 186,
+        "size": 118,
+        "flip": true,
+        "turn": 0
+       },
+       {
+        "art": "nan",
+        "x": 126,
+        "y": 176,
+        "size": 128,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat",
+        "x": 222,
+        "y": 188,
+        "size": 62,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Tap a pan.",
-     "picture": "🍳"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "nan",
+        "x": 100,
+        "y": 188,
+        "size": 134,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "pan",
+        "x": 206,
+        "y": 170,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Tap a tin.",
-     "picture": "🥫"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "nan",
+        "x": 100,
+        "y": 188,
+        "size": 134,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "tin",
+        "x": 200,
+        "y": 188,
+        "size": 74,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat",
+        "x": 256,
+        "y": 190,
+        "size": 58,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Nan naps.",
-     "picture": "😴"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "seat",
+        "x": 130,
+        "y": 186,
+        "size": 118,
+        "flip": true,
+        "turn": 0
+       },
+       {
+        "art": "nan-asleep",
+        "x": 136,
+        "y": 176,
+        "size": 128,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 204,
+        "y": 86,
+        "size": 44,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat-asleep",
+        "x": 230,
+        "y": 190,
+        "size": 58,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -379,7 +529,7 @@
       "a",
       "p"
      ],
-     "picture": "🗺️"
+     "picture": "map"
     },
     {
      "text": "dad",
@@ -388,16 +538,7 @@
       "a",
       "d"
      ],
-     "picture": "👨"
-    },
-    {
-     "text": "sad",
-     "graphemes": [
-      "s",
-      "a",
-      "d"
-     ],
-     "picture": "😢"
+     "picture": "dad"
     },
     {
      "text": "man",
@@ -406,7 +547,7 @@
       "a",
       "n"
      ],
-     "picture": ""
+     "picture": "man"
     },
     {
      "text": "mat",
@@ -415,7 +556,16 @@
       "a",
       "t"
      ],
-     "picture": ""
+     "picture": "mat"
+    },
+    {
+     "text": "sad",
+     "graphemes": [
+      "s",
+      "a",
+      "d"
+     ],
+     "picture": "sad"
     },
     {
      "text": "dip",
@@ -427,23 +577,120 @@
      "picture": ""
     }
    ],
+   "visitor": "butterfly",
    "title": "Sam naps",
    "pages": [
     {
      "text": "Sam is sad.",
-     "picture": "👦😢"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "sad",
+        "x": 150,
+        "y": 188,
+        "size": 134,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Dad sits.",
-     "picture": "👨🪑"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "seat",
+        "x": 190,
+        "y": 186,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad",
+        "x": 184,
+        "y": 178,
+        "size": 128,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "sad",
+        "x": 92,
+        "y": 188,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Dad pats Sam.",
-     "picture": "👨👦"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "dad",
+        "x": 130,
+        "y": 188,
+        "size": 138,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "sam",
+        "x": 212,
+        "y": 188,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Sam naps.",
-     "picture": "👦💤"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "mat",
+        "x": 150,
+        "y": 194,
+        "size": 60,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "sam-asleep",
+        "x": 150,
+        "y": 184,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 210,
+        "y": 92,
+        "size": 42,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad",
+        "x": 48,
+        "y": 190,
+        "size": 126,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -461,7 +708,7 @@
       "o",
       "g"
      ],
-     "picture": "🐶"
+     "picture": "dog"
     },
     {
      "text": "pig",
@@ -470,7 +717,7 @@
       "i",
       "g"
      ],
-     "picture": "🐷"
+     "picture": "pig"
     },
     {
      "text": "pot",
@@ -479,7 +726,16 @@
       "o",
       "t"
      ],
-     "picture": "🍲"
+     "picture": "pot"
+    },
+    {
+     "text": "mop",
+     "graphemes": [
+      "m",
+      "o",
+      "p"
+     ],
+     "picture": "mop"
     },
     {
      "text": "top",
@@ -498,34 +754,146 @@
       "g"
      ],
      "picture": ""
-    },
-    {
-     "text": "mop",
-     "graphemes": [
-      "m",
-      "o",
-      "p"
-     ],
-     "picture": "🧹"
     }
    ],
+   "visitor": "pig",
    "title": "On the mat",
    "pages": [
     {
      "text": "The dog sat on the mat.",
-     "picture": "🐶"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "mat",
+        "x": 150,
+        "y": 196,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog",
+        "x": 150,
+        "y": 184,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "A pig sat on the dog.",
-     "picture": "🐷🐶"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "mat",
+        "x": 150,
+        "y": 196,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog",
+        "x": 146,
+        "y": 186,
+        "size": 98,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "pig",
+        "x": 138,
+        "y": 112,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The dog is sad.",
-     "picture": "🐶💧"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "mat",
+        "x": 150,
+        "y": 196,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "pig",
+        "x": 194,
+        "y": 186,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog-asleep",
+        "x": 88,
+        "y": 190,
+        "size": 88,
+        "flip": true,
+        "turn": 0
+       },
+       {
+        "art": "drops",
+        "x": 76,
+        "y": 116,
+        "size": 34,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The pig and the dog nap on the mat.",
-     "picture": "🐷🐶💤"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "mat",
+        "x": 150,
+        "y": 198,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "pig-asleep",
+        "x": 196,
+        "y": 186,
+        "size": 88,
+        "flip": true,
+        "turn": 0
+       },
+       {
+        "art": "dog-asleep",
+        "x": 106,
+        "y": 186,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 158,
+        "y": 88,
+        "size": 42,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -545,7 +913,7 @@
       "a",
       "t"
      ],
-     "picture": "🐱"
+     "picture": "cat"
     },
     {
      "text": "cap",
@@ -554,7 +922,7 @@
       "a",
       "p"
      ],
-     "picture": "🧢"
+     "picture": "cap"
     },
     {
      "text": "kid",
@@ -563,7 +931,17 @@
       "i",
       "d"
      ],
-     "picture": "🧒"
+     "picture": "girl"
+    },
+    {
+     "text": "camp",
+     "graphemes": [
+      "c",
+      "a",
+      "m",
+      "p"
+     ],
+     "picture": "camp"
     },
     {
      "text": "cot",
@@ -575,16 +953,6 @@
      "picture": ""
     },
     {
-     "text": "camp",
-     "graphemes": [
-      "c",
-      "a",
-      "m",
-      "p"
-     ],
-     "picture": "🏕️"
-    },
-    {
      "text": "kit",
      "graphemes": [
       "k",
@@ -594,27 +962,152 @@
      "picture": ""
     }
    ],
+   "visitor": "cat",
    "title": "I am a cat",
    "pages": [
     {
      "text": "I am a cat.",
-     "picture": "🐱"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "cat",
+        "x": 150,
+        "y": 188,
+        "size": 140,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I nap in a cap.",
-     "picture": "🐱🧢"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "cap",
+        "x": 150,
+        "y": 200,
+        "size": 130,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat-asleep",
+        "x": 144,
+        "y": 158,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I nap on a mat.",
-     "picture": "🐱💤"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "mat",
+        "x": 150,
+        "y": 196,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat-asleep",
+        "x": 150,
+        "y": 184,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 214,
+        "y": 92,
+        "size": 42,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Can I nap on Dad?",
-     "picture": "🐱👨"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "seat",
+        "x": 196,
+        "y": 186,
+        "size": 124,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad",
+        "x": 190,
+        "y": 178,
+        "size": 132,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat",
+        "x": 84,
+        "y": 188,
+        "size": 90,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I can.",
-     "picture": "👨🐱💤"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "seat",
+        "x": 156,
+        "y": 186,
+        "size": 124,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad-asleep",
+        "x": 150,
+        "y": 178,
+        "size": 132,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat-asleep",
+        "x": 154,
+        "y": 172,
+        "size": 66,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 220,
+        "y": 78,
+        "size": 42,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -634,7 +1127,7 @@
       "o",
       "ck"
      ],
-     "picture": "🧦"
+     "picture": "sock"
     },
     {
      "text": "pen",
@@ -643,7 +1136,7 @@
       "e",
       "n"
      ],
-     "picture": "🖊️"
+     "picture": "pen"
     },
     {
      "text": "net",
@@ -652,7 +1145,7 @@
       "e",
       "t"
      ],
-     "picture": "🥅"
+     "picture": "net"
     },
     {
      "text": "ten",
@@ -661,7 +1154,7 @@
       "e",
       "n"
      ],
-     "picture": "🔟"
+     "picture": "ten"
     },
     {
      "text": "nest",
@@ -671,7 +1164,7 @@
       "s",
       "t"
      ],
-     "picture": "🪺"
+     "picture": "nest"
     },
     {
      "text": "tent",
@@ -681,26 +1174,147 @@
       "n",
       "t"
      ],
-     "picture": "⛺"
+     "picture": "tent"
     }
    ],
+   "visitor": "dog",
    "title": "The tent",
    "pages": [
     {
      "text": "Ted and Meg get in the tent.",
-     "picture": "👦👧⛺"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "tent",
+        "x": 206,
+        "y": 188,
+        "size": 142,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "ted",
+        "x": 74,
+        "y": 188,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "meg",
+        "x": 124,
+        "y": 190,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The dog gets in the tent.",
-     "picture": "🐶⛺"
+     "scene": {
+      "background": "bg-tent",
+      "sprites": [
+       {
+        "art": "ted",
+        "x": 84,
+        "y": 186,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "meg",
+        "x": 224,
+        "y": 186,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog",
+        "x": 154,
+        "y": 190,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Ted can nap in it.",
-     "picture": "👦💤"
+     "scene": {
+      "background": "bg-tent",
+      "sprites": [
+       {
+        "art": "ted",
+        "x": 88,
+        "y": 186,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 132,
+        "y": 84,
+        "size": 40,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "meg",
+        "x": 226,
+        "y": 186,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog-asleep",
+        "x": 160,
+        "y": 190,
+        "size": 86,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The dog got a sock.",
-     "picture": "🐶🧦"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "tent",
+        "x": 60,
+        "y": 180,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog",
+        "x": 158,
+        "y": 190,
+        "size": 108,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "sock",
+        "x": 236,
+        "y": 192,
+        "size": 62,
+        "flip": false,
+        "turn": 80
+       }
+      ]
+     }
     }
    ]
   },
@@ -720,7 +1334,7 @@
       "u",
       "n"
      ],
-     "picture": "☀️"
+     "picture": "sun"
     },
     {
      "text": "duck",
@@ -729,7 +1343,7 @@
       "u",
       "ck"
      ],
-     "picture": "🦆"
+     "picture": "duck"
     },
     {
      "text": "cup",
@@ -738,7 +1352,7 @@
       "u",
       "p"
      ],
-     "picture": "🥤"
+     "picture": "cup"
     },
     {
      "text": "rat",
@@ -747,7 +1361,7 @@
       "a",
       "t"
      ],
-     "picture": "🐀"
+     "picture": "rat"
     },
     {
      "text": "truck",
@@ -757,7 +1371,7 @@
       "u",
       "ck"
      ],
-     "picture": "🚚"
+     "picture": "truck"
     },
     {
      "text": "drum",
@@ -767,30 +1381,147 @@
       "u",
       "m"
      ],
-     "picture": "🥁"
+     "picture": "drum"
     }
    ],
+   "visitor": "duck",
    "title": "Duck in the mud",
    "pages": [
     {
      "text": "The sun is up.",
-     "picture": "☀️"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "sun",
+        "x": 226,
+        "y": 84,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "duck",
+        "x": 100,
+        "y": 188,
+        "size": 90,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "A duck can run.",
-     "picture": "🦆"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "duck",
+        "x": 190,
+        "y": 184,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "tree",
+        "x": 48,
+        "y": 170,
+        "size": 120,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The duck ran in the mud.",
-     "picture": "🦆🟤"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "mud",
+        "x": 156,
+        "y": 198,
+        "size": 110,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "duck",
+        "x": 150,
+        "y": 188,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "spots",
+        "x": 150,
+        "y": 192,
+        "size": 70,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Mud on the rug!",
-     "picture": "🐾"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "rug",
+        "x": 150,
+        "y": 198,
+        "size": 110,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "spots",
+        "x": 142,
+        "y": 188,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "duck",
+        "x": 206,
+        "y": 184,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The duck sat in the sun.",
-     "picture": "🦆☀️"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "sun",
+        "x": 70,
+        "y": 90,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "duck",
+        "x": 180,
+        "y": 190,
+        "size": 110,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -810,7 +1541,7 @@
       "a",
       "t"
      ],
-     "picture": "🎩"
+     "picture": "hat"
     },
     {
      "text": "bed",
@@ -819,7 +1550,7 @@
       "e",
       "d"
      ],
-     "picture": "🛏️"
+     "picture": "bed"
     },
     {
      "text": "bus",
@@ -828,7 +1559,7 @@
       "u",
       "s"
      ],
-     "picture": "🚌"
+     "picture": "bus"
     },
     {
      "text": "hen",
@@ -837,7 +1568,7 @@
       "e",
       "n"
      ],
-     "picture": "🐔"
+     "picture": "hen"
     },
     {
      "text": "bug",
@@ -846,7 +1577,7 @@
       "u",
       "g"
      ],
-     "picture": "🐛"
+     "picture": "bug"
     },
     {
      "text": "crab",
@@ -856,30 +1587,155 @@
       "a",
       "b"
      ],
-     "picture": "🦀"
+     "picture": "crab"
     }
    ],
+   "visitor": "hen",
    "title": "The hen and the bug",
    "pages": [
     {
      "text": "A hen has a big red hat.",
-     "picture": "🐔👒"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "hen",
+        "x": 146,
+        "y": 190,
+        "size": 122,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "redhat",
+        "x": 170,
+        "y": 104,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "A bug is in the hat.",
-     "picture": "🐛👒"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "hen",
+        "x": 74,
+        "y": 188,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bug",
+        "x": 206,
+        "y": 156,
+        "size": 56,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "redhat",
+        "x": 206,
+        "y": 196,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Is the hen mad?",
-     "picture": "🐔"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "hen",
+        "x": 130,
+        "y": 190,
+        "size": 132,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bug",
+        "x": 234,
+        "y": 192,
+        "size": 52,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The hen is not mad.",
-     "picture": "🐔🤎"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "hen",
+        "x": 110,
+        "y": 190,
+        "size": 122,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bug",
+        "x": 206,
+        "y": 190,
+        "size": 66,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The bug can nap in the hat.",
-     "picture": "🐛💤"
+     "scene": {
+      "background": "bg-night",
+      "sprites": [
+       {
+        "art": "bug",
+        "x": 192,
+        "y": 162,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "redhat",
+        "x": 192,
+        "y": 198,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 240,
+        "y": 104,
+        "size": 40,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "hen",
+        "x": 76,
+        "y": 190,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -899,7 +1755,7 @@
       "e",
       "g"
      ],
-     "picture": "🦵"
+     "picture": "leg"
     },
     {
      "text": "log",
@@ -908,7 +1764,7 @@
       "o",
       "g"
      ],
-     "picture": "🪵"
+     "picture": "log"
     },
     {
      "text": "frog",
@@ -918,7 +1774,7 @@
       "o",
       "g"
      ],
-     "picture": "🐸"
+     "picture": "frog"
     },
     {
      "text": "flag",
@@ -928,7 +1784,7 @@
       "a",
       "g"
      ],
-     "picture": "🚩"
+     "picture": "flag"
     },
     {
      "text": "milk",
@@ -938,7 +1794,7 @@
       "l",
       "k"
      ],
-     "picture": "🥛"
+     "picture": "milk"
     },
     {
      "text": "fog",
@@ -947,30 +1803,155 @@
       "o",
       "g"
      ],
-     "picture": "🌫️"
+     "picture": "fog"
     }
    ],
+   "visitor": "frog",
    "title": "Frog on a log",
    "pages": [
     {
      "text": "Frog is on a log.",
-     "picture": "🐸🪵"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "log",
+        "x": 156,
+        "y": 206,
+        "size": 116,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "frog",
+        "x": 150,
+        "y": 152,
+        "size": 88,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The log is in the pond.",
-     "picture": "🪵💧"
+     "scene": {
+      "background": "bg-pond",
+      "sprites": [
+       {
+        "art": "log",
+        "x": 160,
+        "y": 204,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "frog",
+        "x": 156,
+        "y": 152,
+        "size": 82,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "It is damp and soft.",
-     "picture": "🌿"
+     "scene": {
+      "background": "bg-pond",
+      "sprites": [
+       {
+        "art": "log",
+        "x": 150,
+        "y": 206,
+        "size": 126,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "moss",
+        "x": 150,
+        "y": 152,
+        "size": 60,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "A big fog slid in.",
-     "picture": "🌫️"
+     "scene": {
+      "background": "bg-fog",
+      "sprites": [
+       {
+        "art": "log",
+        "x": 160,
+        "y": 204,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "fog",
+        "x": 90,
+        "y": 150,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "fog",
+        "x": 222,
+        "y": 128,
+        "size": 90,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Frog sat in the fog.",
-     "picture": "🐸🌫️"
+     "scene": {
+      "background": "bg-fog",
+      "sprites": [
+       {
+        "art": "log",
+        "x": 156,
+        "y": 204,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "frog",
+        "x": 152,
+        "y": 152,
+        "size": 86,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "fog",
+        "x": 236,
+        "y": 174,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "fog",
+        "x": 62,
+        "y": 190,
+        "size": 74,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -991,7 +1972,7 @@
       "e",
       "ll"
      ],
-     "picture": "🔔"
+     "picture": "bell"
     },
     {
      "text": "hill",
@@ -1000,7 +1981,7 @@
       "i",
       "ll"
      ],
-     "picture": "⛰️"
+     "picture": "hill"
     },
     {
      "text": "doll",
@@ -1009,7 +1990,7 @@
       "o",
       "ll"
      ],
-     "picture": "🪆"
+     "picture": "doll"
     },
     {
      "text": "dress",
@@ -1019,7 +2000,7 @@
       "e",
       "ss"
      ],
-     "picture": "👗"
+     "picture": "dress"
     },
     {
      "text": "puff",
@@ -1028,7 +2009,7 @@
       "u",
       "ff"
      ],
-     "picture": "💨"
+     "picture": "puff"
     },
     {
      "text": "moss",
@@ -1037,30 +2018,147 @@
       "o",
       "ss"
      ],
-     "picture": ""
+     "picture": "moss"
     }
    ],
+   "visitor": "sheep",
    "title": "Up the hill",
    "pages": [
     {
      "text": "We go up the hill.",
-     "picture": "⛰️"
+     "scene": {
+      "background": "bg-hill",
+      "sprites": [
+       {
+        "art": "dad",
+        "x": 96,
+        "y": 178,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 164,
+        "y": 134,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "We sit on the soft moss.",
-     "picture": "🌿"
+     "scene": {
+      "background": "bg-hill",
+      "sprites": [
+       {
+        "art": "moss",
+        "x": 190,
+        "y": 134,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad",
+        "x": 164,
+        "y": 122,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 224,
+        "y": 122,
+        "size": 82,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I can smell the mint.",
-     "picture": "🌱"
+     "scene": {
+      "background": "bg-hill",
+      "sprites": [
+       {
+        "art": "mint",
+        "x": 206,
+        "y": 138,
+        "size": 78,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 142,
+        "y": 156,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The sun sets.",
-     "picture": "🌅"
+     "scene": {
+      "background": "bg-sunset",
+      "sprites": [
+       {
+        "art": "dad",
+        "x": 96,
+        "y": 190,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 156,
+        "y": 192,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "We go to bed.",
-     "picture": "🛏️"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "bed-red",
+        "x": 220,
+        "y": 192,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bed",
+        "x": 84,
+        "y": 194,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 152,
+        "y": 194,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1080,7 +2178,7 @@
       "a",
       "n"
      ],
-     "picture": "🚐"
+     "picture": "van"
     },
     {
      "text": "jet",
@@ -1089,7 +2187,7 @@
       "e",
       "t"
      ],
-     "picture": "✈️"
+     "picture": "jet"
     },
     {
      "text": "jam",
@@ -1098,7 +2196,7 @@
       "a",
       "m"
      ],
-     "picture": "🍓"
+     "picture": "jam"
     },
     {
      "text": "jug",
@@ -1107,7 +2205,7 @@
       "u",
       "g"
      ],
-     "picture": "🫗"
+     "picture": "jug"
     },
     {
      "text": "vest",
@@ -1117,7 +2215,7 @@
       "s",
       "t"
      ],
-     "picture": "🦺"
+     "picture": "vest"
     },
     {
      "text": "jump",
@@ -1130,27 +2228,136 @@
      "picture": ""
     }
    ],
+   "visitor": "rabbit",
    "title": "Jen the vet",
    "pages": [
     {
      "text": "Jen is a vet.",
-     "picture": "👩‍⚕️"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "jen",
+        "x": 140,
+        "y": 190,
+        "size": 142,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat",
+        "x": 230,
+        "y": 190,
+        "size": 74,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Jen has a red van.",
-     "picture": "🚐"
+     "scene": {
+      "background": "bg-road",
+      "sprites": [
+       {
+        "art": "van",
+        "x": 188,
+        "y": 192,
+        "size": 114,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "jen",
+        "x": 62,
+        "y": 192,
+        "size": 124,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "A sick hen is in the van.",
-     "picture": "🐔🚐"
+     "scene": {
+      "background": "bg-road",
+      "sprites": [
+       {
+        "art": "van",
+        "x": 140,
+        "y": 192,
+        "size": 146,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "hen",
+        "x": 113,
+        "y": 121,
+        "size": 50,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Jen can help the hen.",
-     "picture": "👩‍⚕️🐔"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "jen",
+        "x": 110,
+        "y": 190,
+        "size": 138,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "hen",
+        "x": 214,
+        "y": 190,
+        "size": 84,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The hen can hop!",
-     "picture": "🐔"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "hen",
+        "x": 170,
+        "y": 150,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "jen",
+        "x": 66,
+        "y": 192,
+        "size": 130,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "chick",
+        "x": 256,
+        "y": 194,
+        "size": 54,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1170,7 +2377,7 @@
       "o",
       "x"
      ],
-     "picture": "🦊"
+     "picture": "fox"
     },
     {
      "text": "box",
@@ -1179,7 +2386,7 @@
       "o",
       "x"
      ],
-     "picture": "📦"
+     "picture": "box"
     },
     {
      "text": "web",
@@ -1188,7 +2395,7 @@
       "e",
       "b"
      ],
-     "picture": "🕸️"
+     "picture": "web"
     },
     {
      "text": "six",
@@ -1197,7 +2404,7 @@
       "i",
       "x"
      ],
-     "picture": "6️⃣"
+     "picture": "six"
     },
     {
      "text": "swim",
@@ -1207,7 +2414,7 @@
       "i",
       "m"
      ],
-     "picture": "🏊"
+     "picture": "swim"
     },
     {
      "text": "wet",
@@ -1219,27 +2426,152 @@
      "picture": ""
     }
    ],
+   "visitor": "fox",
    "title": "Fox in a box",
    "pages": [
     {
      "text": "A fox sat in a box.",
-     "picture": "🦊📦"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "fox",
+        "x": 146,
+        "y": 162,
+        "size": 102,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "boxfront",
+        "x": 150,
+        "y": 202,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Drip, drop, drip.",
-     "picture": "💧💧💧"
+     "scene": {
+      "background": "bg-rain",
+      "sprites": [
+       {
+        "art": "fox",
+        "x": 146,
+        "y": 162,
+        "size": 102,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "boxfront",
+        "x": 150,
+        "y": 202,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The grass was wet.",
-     "picture": "🌧️"
+     "scene": {
+      "background": "bg-rain",
+      "sprites": [
+       {
+        "art": "mint",
+        "x": 60,
+        "y": 192,
+        "size": 60,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "moss",
+        "x": 220,
+        "y": 194,
+        "size": 70,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "mint",
+        "x": 250,
+        "y": 188,
+        "size": 52,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Fox was snug in the box.",
-     "picture": "🦊📦"
+     "scene": {
+      "background": "bg-rain",
+      "sprites": [
+       {
+        "art": "tree",
+        "x": 236,
+        "y": 178,
+        "size": 140,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "fox",
+        "x": 118,
+        "y": 164,
+        "size": 98,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "boxfront",
+        "x": 122,
+        "y": 202,
+        "size": 108,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Fox slept well.",
-     "picture": "🦊💤"
+     "scene": {
+      "background": "bg-night",
+      "sprites": [
+       {
+        "art": "fox-asleep",
+        "x": 146,
+        "y": 164,
+        "size": 102,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "boxfront",
+        "x": 150,
+        "y": 202,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 216,
+        "y": 92,
+        "size": 44,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1260,7 +2592,7 @@
       "i",
       "p"
      ],
-     "picture": "🤐"
+     "picture": "zip"
     },
     {
      "text": "yam",
@@ -1269,16 +2601,7 @@
       "a",
       "m"
      ],
-     "picture": "🍠"
-    },
-    {
-     "text": "yes",
-     "graphemes": [
-      "y",
-      "e",
-      "s"
-     ],
-     "picture": ""
+     "picture": "yam"
     },
     {
      "text": "buzz",
@@ -1287,7 +2610,7 @@
       "u",
       "zz"
      ],
-     "picture": "🐝"
+     "picture": "bee"
     },
     {
      "text": "yak",
@@ -1296,7 +2619,7 @@
       "a",
       "k"
      ],
-     "picture": "🐂"
+     "picture": "yak"
     },
     {
      "text": "fizz",
@@ -1306,29 +2629,155 @@
       "zz"
      ],
      "picture": ""
+    },
+    {
+     "text": "yes",
+     "graphemes": [
+      "y",
+      "e",
+      "s"
+     ],
+     "picture": ""
     }
    ],
+   "visitor": "yak",
    "title": "My yak",
    "pages": [
     {
      "text": "My yak has a red hat.",
-     "picture": "🐂🎩"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "yak",
+        "x": 150,
+        "y": 190,
+        "size": 140,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "redhat",
+        "x": 177,
+        "y": 91,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Yes, a red hat!",
-     "picture": "🎩"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "girlup",
+        "x": 76,
+        "y": 190,
+        "size": 106,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "redhat",
+        "x": 196,
+        "y": 180,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "My yak has a vest.",
-     "picture": "🐂🦺"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "yak",
+        "x": 118,
+        "y": 190,
+        "size": 128,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "vest",
+        "x": 236,
+        "y": 186,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I zip it up.",
-     "picture": "🦺"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "girl",
+        "x": 84,
+        "y": 190,
+        "size": 110,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "vest",
+        "x": 200,
+        "y": 188,
+        "size": 120,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zip",
+        "x": 200,
+        "y": 186,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "My yak is snug.",
-     "picture": "🐂"
+     "scene": {
+      "background": "bg-night",
+      "sprites": [
+       {
+        "art": "yak",
+        "x": 140,
+        "y": 190,
+        "size": 138,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "redhat",
+        "x": 167,
+        "y": 91,
+        "size": 56,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 246,
+        "y": 192,
+        "size": 88,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1346,7 +2795,26 @@
       "l",
       "t"
      ],
-     "picture": ""
+     "picture": "quilt"
+    },
+    {
+     "text": "squid",
+     "graphemes": [
+      "s",
+      "qu",
+      "i",
+      "d"
+     ],
+     "picture": "squid"
+    },
+    {
+     "text": "quack",
+     "graphemes": [
+      "qu",
+      "a",
+      "ck"
+     ],
+     "picture": "mallard"
     },
     {
      "text": "quiz",
@@ -1358,16 +2826,6 @@
      "picture": ""
     },
     {
-     "text": "squid",
-     "graphemes": [
-      "s",
-      "qu",
-      "i",
-      "d"
-     ],
-     "picture": "🦑"
-    },
-    {
      "text": "quick",
      "graphemes": [
       "qu",
@@ -1375,38 +2833,178 @@
       "ck"
      ],
      "picture": ""
-    },
-    {
-     "text": "quack",
-     "graphemes": [
-      "qu",
-      "a",
-      "ck"
-     ],
-     "picture": "🦆"
     }
    ],
+   "visitor": "hedgehog",
    "title": "The quilt",
    "pages": [
     {
      "text": "I had a big quilt.",
-     "picture": "🛏️"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "bed",
+        "x": 158,
+        "y": 194,
+        "size": 140,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "quilt",
+        "x": 184,
+        "y": 178,
+        "size": 70,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 48,
+        "y": 192,
+        "size": 94,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The cat got in the quilt.",
-     "picture": "🐱"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "cat",
+        "x": 150,
+        "y": 152,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "quilt",
+        "x": 150,
+        "y": 200,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The dog got in the quilt.",
-     "picture": "🐶"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "cat",
+        "x": 104,
+        "y": 152,
+        "size": 88,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog",
+        "x": 194,
+        "y": 150,
+        "size": 90,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "quilt",
+        "x": 150,
+        "y": 202,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Is it a big quilt?",
-     "picture": "🐱🐶"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "quilt",
+        "x": 196,
+        "y": 188,
+        "size": 128,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 66,
+        "y": 190,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat",
+        "x": 116,
+        "y": 194,
+        "size": 62,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Yes. We fit.",
-     "picture": "🐱🧒🐶"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "cat-asleep",
+        "x": 86,
+        "y": 152,
+        "size": 80,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl-asleep",
+        "x": 150,
+        "y": 152,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dog-asleep",
+        "x": 216,
+        "y": 152,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "quilt",
+        "x": 104,
+        "y": 204,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "quilt",
+        "x": 194,
+        "y": 204,
+        "size": 96,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1425,7 +3023,7 @@
       "i",
       "sh"
      ],
-     "picture": "🐟"
+     "picture": "fish"
     },
     {
      "text": "ship",
@@ -1434,7 +3032,7 @@
       "i",
       "p"
      ],
-     "picture": "🚢"
+     "picture": "ship"
     },
     {
      "text": "shell",
@@ -1443,7 +3041,7 @@
       "e",
       "ll"
      ],
-     "picture": "🐚"
+     "picture": "shell"
     },
     {
      "text": "brush",
@@ -1453,7 +3051,7 @@
       "u",
       "sh"
      ],
-     "picture": "🪥"
+     "picture": "brush"
     },
     {
      "text": "shop",
@@ -1462,7 +3060,7 @@
       "o",
       "p"
      ],
-     "picture": "🏪"
+     "picture": "shop"
     },
     {
      "text": "shed",
@@ -1474,27 +3072,136 @@
      "picture": ""
     }
    ],
+   "visitor": "crab",
    "title": "The shell",
    "pages": [
     {
      "text": "She has a shell.",
-     "picture": "👧🐚"
+     "scene": {
+      "background": "bg-beach",
+      "sprites": [
+       {
+        "art": "girl",
+        "x": 130,
+        "y": 190,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "shell",
+        "x": 200,
+        "y": 176,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "She got it on the sand.",
-     "picture": "🏖️"
+     "scene": {
+      "background": "bg-beach",
+      "sprites": [
+       {
+        "art": "shell",
+        "x": 172,
+        "y": 190,
+        "size": 76,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "crab",
+        "x": 250,
+        "y": 194,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 72,
+        "y": 188,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "It has a hush in it.",
-     "picture": "🐚"
+     "scene": {
+      "background": "bg-beach",
+      "sprites": [
+       {
+        "art": "shell",
+        "x": 150,
+        "y": 186,
+        "size": 130,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Hush, hush, hush.",
-     "picture": "🌊"
+     "scene": {
+      "background": "bg-beach",
+      "sprites": [
+       {
+        "art": "ship",
+        "x": 206,
+        "y": 112,
+        "size": 70,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "shell",
+        "x": 82,
+        "y": 192,
+        "size": 66,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "She sat in the sun.",
-     "picture": "👧☀️"
+     "scene": {
+      "background": "bg-beach",
+      "sprites": [
+       {
+        "art": "sun",
+        "x": 232,
+        "y": 82,
+        "size": 72,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 130,
+        "y": 192,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "shell",
+        "x": 206,
+        "y": 194,
+        "size": 46,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1513,16 +3220,7 @@
       "i",
       "ck"
      ],
-     "picture": "🐤"
-    },
-    {
-     "text": "chin",
-     "graphemes": [
-      "ch",
-      "i",
-      "n"
-     ],
-     "picture": ""
+     "picture": "chick"
     },
     {
      "text": "lunch",
@@ -1532,7 +3230,7 @@
       "n",
       "ch"
      ],
-     "picture": "🥪"
+     "picture": "lunch"
     },
     {
      "text": "chess",
@@ -1541,7 +3239,17 @@
       "e",
       "ss"
      ],
-     "picture": "♟️"
+     "picture": "chess"
+    },
+    {
+     "text": "bench",
+     "graphemes": [
+      "b",
+      "e",
+      "n",
+      "ch"
+     ],
+     "picture": "bench"
     },
     {
      "text": "chest",
@@ -1554,37 +3262,161 @@
      "picture": ""
     },
     {
-     "text": "bench",
+     "text": "chin",
      "graphemes": [
-      "b",
-      "e",
-      "n",
-      "ch"
+      "ch",
+      "i",
+      "n"
      ],
      "picture": ""
     }
    ],
+   "visitor": "chick",
    "title": "Lunch on a bench",
    "pages": [
     {
      "text": "We sit on a bench.",
-     "picture": "👨👧"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "bench",
+        "x": 150,
+        "y": 192,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad",
+        "x": 112,
+        "y": 182,
+        "size": 116,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 192,
+        "y": 182,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I munch on a plum.",
-     "picture": "🟣"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "girl",
+        "x": 120,
+        "y": 190,
+        "size": 122,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "plum",
+        "x": 200,
+        "y": 156,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Dad has a bun.",
-     "picture": "👨🥯"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "dad",
+        "x": 120,
+        "y": 190,
+        "size": 136,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bun",
+        "x": 206,
+        "y": 150,
+        "size": 58,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "A chick hops up to us.",
-     "picture": "🐤"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "bench",
+        "x": 90,
+        "y": 188,
+        "size": 108,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "dad",
+        "x": 70,
+        "y": 178,
+        "size": 108,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 124,
+        "y": 178,
+        "size": 90,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "chick",
+        "x": 238,
+        "y": 194,
+        "size": 66,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The chick gets a bit of bun.",
-     "picture": "🐤🥯"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "chick",
+        "x": 126,
+        "y": 192,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bun",
+        "x": 224,
+        "y": 194,
+        "size": 48,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1603,7 +3435,7 @@
       "a",
       "th"
      ],
-     "picture": "🛁"
+     "picture": "bath"
     },
     {
      "text": "moth",
@@ -1612,7 +3444,16 @@
       "o",
       "th"
      ],
-     "picture": ""
+     "picture": "moth"
+    },
+    {
+     "text": "path",
+     "graphemes": [
+      "p",
+      "a",
+      "th"
+     ],
+     "picture": "path"
     },
     {
      "text": "thin",
@@ -1633,15 +3474,6 @@
      "picture": ""
     },
     {
-     "text": "path",
-     "graphemes": [
-      "p",
-      "a",
-      "th"
-     ],
-     "picture": "🛤️"
-    },
-    {
      "text": "cloth",
      "graphemes": [
       "c",
@@ -1652,27 +3484,128 @@
      "picture": ""
     }
    ],
+   "visitor": "moth",
    "title": "The moth",
    "pages": [
     {
      "text": "A moth sat on my lamp.",
-     "picture": "💡"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "lamp",
+        "x": 150,
+        "y": 192,
+        "size": 134,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "moth",
+        "x": 168,
+        "y": 116,
+        "size": 60,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "It is thin and soft.",
-     "picture": "🤎"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "moth",
+        "x": 150,
+        "y": 166,
+        "size": 130,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "I sit still.",
-     "picture": "🧒"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "seat",
+        "x": 146,
+        "y": 188,
+        "size": 118,
+        "flip": true,
+        "turn": 0
+       },
+       {
+        "art": "girl",
+        "x": 152,
+        "y": 178,
+        "size": 116,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "lamp",
+        "x": 250,
+        "y": 190,
+        "size": 100,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The moth is still.",
-     "picture": "💡"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "lamp",
+        "x": 160,
+        "y": 194,
+        "size": 140,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "moth",
+        "x": 128,
+        "y": 104,
+        "size": 56,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "This moth is my pal.",
-     "picture": "🧒🤎"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "girlup",
+        "x": 130,
+        "y": 190,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "moth",
+        "x": 206,
+        "y": 98,
+        "size": 64,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1691,7 +3624,7 @@
       "i",
       "ng"
      ],
-     "picture": "💍"
+     "picture": "ring"
     },
     {
      "text": "king",
@@ -1700,7 +3633,7 @@
       "i",
       "ng"
      ],
-     "picture": "👑"
+     "picture": "king"
     },
     {
      "text": "wing",
@@ -1709,7 +3642,7 @@
       "i",
       "ng"
      ],
-     "picture": "🪽"
+     "picture": "wing"
     },
     {
      "text": "swing",
@@ -1719,7 +3652,7 @@
       "i",
       "ng"
      ],
-     "picture": ""
+     "picture": "swing"
     },
     {
      "text": "song",
@@ -1728,7 +3661,7 @@
       "o",
       "ng"
      ],
-     "picture": "🎵"
+     "picture": "song"
     },
     {
      "text": "long",
@@ -1740,27 +3673,152 @@
      "picture": ""
     }
    ],
+   "visitor": "swan",
    "title": "The long song",
    "pages": [
     {
      "text": "The king has a long song.",
-     "picture": "🤴🎵"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "king",
+        "x": 120,
+        "y": 190,
+        "size": 138,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "song",
+        "x": 206,
+        "y": 110,
+        "size": 66,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "song",
+        "x": 256,
+        "y": 78,
+        "size": 40,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "He can sing it on the swing.",
-     "picture": "🤴🌳"
+     "scene": {
+      "background": "bg-field",
+      "sprites": [
+       {
+        "art": "swing",
+        "x": 160,
+        "y": 194,
+        "size": 160,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "king",
+        "x": 160,
+        "y": 176,
+        "size": 104,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "song",
+        "x": 252,
+        "y": 96,
+        "size": 44,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "He can sing it in the bath.",
-     "picture": "🤴🛁"
+     "scene": {
+      "background": "bg-room",
+      "sprites": [
+       {
+        "art": "king",
+        "x": 128,
+        "y": 142,
+        "size": 110,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "bath",
+        "x": 150,
+        "y": 194,
+        "size": 124,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "song",
+        "x": 234,
+        "y": 88,
+        "size": 46,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "Hush, said the cat.",
-     "picture": "🐱"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "cat",
+        "x": 140,
+        "y": 190,
+        "size": 124,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The king went to bed.",
-     "picture": "🤴🛏️"
+     "scene": {
+      "background": "bg-nightroom",
+      "sprites": [
+       {
+        "art": "bed-red",
+        "x": 194,
+        "y": 194,
+        "size": 134,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "king",
+        "x": 70,
+        "y": 192,
+        "size": 116,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat-asleep",
+        "x": 262,
+        "y": 196,
+        "size": 50,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   },
@@ -1776,7 +3834,7 @@
       "o",
       "g"
      ],
-     "picture": "🐸"
+     "picture": "frog"
     },
     {
      "text": "ship",
@@ -1785,7 +3843,7 @@
       "i",
       "p"
      ],
-     "picture": "🚢"
+     "picture": "ship"
     },
     {
      "text": "lunch",
@@ -1795,7 +3853,7 @@
       "n",
       "ch"
      ],
-     "picture": "🥪"
+     "picture": "lunch"
     },
     {
      "text": "swing",
@@ -1805,7 +3863,7 @@
       "i",
       "ng"
      ],
-     "picture": ""
+     "picture": "swing"
     },
     {
      "text": "quilt",
@@ -1815,7 +3873,7 @@
       "l",
       "t"
      ],
-     "picture": ""
+     "picture": "quilt"
     },
     {
      "text": "shelf",
@@ -1828,27 +3886,128 @@
      "picture": ""
     }
    ],
+   "visitor": "owl",
    "title": "The sun has set",
    "pages": [
     {
      "text": "The sun has set.",
-     "picture": "🌅"
+     "scene": {
+      "background": "bg-sunset",
+      "sprites": [
+       {
+        "art": "duck",
+        "x": 80,
+        "y": 190,
+        "size": 62,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The duck is still on the pond.",
-     "picture": "🦆"
+     "scene": {
+      "background": "bg-pond",
+      "sprites": [
+       {
+        "art": "duck",
+        "x": 160,
+        "y": 182,
+        "size": 88,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The frog is still on the log.",
-     "picture": "🐸🪵"
+     "scene": {
+      "background": "bg-pond",
+      "sprites": [
+       {
+        "art": "log",
+        "x": 160,
+        "y": 204,
+        "size": 112,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "frog",
+        "x": 156,
+        "y": 152,
+        "size": 84,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "The fox has a long rest in the den.",
-     "picture": "🦊💤"
+     "scene": {
+      "background": "bg-night",
+      "sprites": [
+       {
+        "art": "fox-asleep",
+        "x": 150,
+        "y": 190,
+        "size": 118,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "zzz",
+        "x": 222,
+        "y": 98,
+        "size": 42,
+        "flip": false,
+        "turn": 0
+       }
+      ]
+     }
     },
     {
      "text": "This is the end.",
-     "picture": "🌙"
+     "scene": {
+      "background": "bg-night",
+      "sprites": [
+       {
+        "art": "owl",
+        "x": 78,
+        "y": 186,
+        "size": 92,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "frog",
+        "x": 150,
+        "y": 194,
+        "size": 56,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "duck",
+        "x": 210,
+        "y": 192,
+        "size": 66,
+        "flip": false,
+        "turn": 0
+       },
+       {
+        "art": "cat-asleep",
+        "x": 264,
+        "y": 194,
+        "size": 62,
+        "flip": true,
+        "turn": 0
+       }
+      ]
+     }
     }
    ]
   }

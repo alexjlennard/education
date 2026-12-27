@@ -1,25 +1,56 @@
 import AVFoundation
 
-/// Everything the app says. Letter sounds use a grown-up's recording when there
-/// is one, and the device's own voice otherwise. Nothing on screen waits for it.
+/// The things the app says that aren't lesson words. Each has a recording.
+enum Line: String, CaseIterable {
+    case thisLetter = "This letter says."
+    case theseLetters = "These letters say."
+    case youSay = "Now you say it."
+    case trace = "Trace the letter, and help the vine grow."
+    case which = "Which one says."
+    case thatSays = "That one says."
+    case starts = "What sound does this start with?"
+    case blend = "Slide your finger along. What's the word?"
+    case match = "Read the word. Then find its picture."
+    case build = "Let's build."
+    case thisWord = "This word is."
+    case byHeart = "We learn this one by heart."
+    case readPage = "You read it. Then open the leaves."
+    case thirsty = "Your plant is thirsty. Hold the watering can over it."
+    case grew = "Look how much it grew!"
+    case seed = "Choose a seed to plant."
+    case resting = "The meadow is resting now. Come back tomorrow."
+    case full = "Your meadow is full. Tap any plant to read its story again."
+    case visitor = "Someone has come to live in your meadow."
+    case welcome = "Welcome to your meadow. Tap the seed to begin."
+}
+
+/// Everything the app says, from recordings made ahead of time by
+/// `tools/make_voice.py`. A grown-up can record the letter sounds over them.
+/// Nothing on screen waits for the voice.
 @MainActor
 final class Voice: NSObject, ObservableObject {
     enum Part {
+        case line(Line)
         case text(String)
         case sound(String)
+        /// "as in tap"
+        case example(String)
         case pause(Double)
     }
 
     @Published private(set) var recordingSound: String?
     @Published private(set) var recordedSounds: Set<String> = []
     @Published var microphoneDenied = false
+    var softSounds = true
+
+    static let recordings: [String: String] = loadResource("voice")
 
     private let synthesizer = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
+    private var effect: AVAudioPlayer?
     private var recorder: AVAudioRecorder?
     private var queue: Task<Void, Never>?
     private var waiting: (id: ObjectIdentifier, continuation: CheckedContinuation<Void, Never>)?
-    private lazy var speechVoice = Self.bestVoice()
 
     override init() {
         super.init()
@@ -41,8 +72,10 @@ final class Voice: NSObject, ObservableObject {
             for part in parts {
                 guard let self, !Task.isCancelled else { return }
                 switch part {
-                case .text(let text): await self.speak(AVSpeechUtterance(string: text))
+                case .line(let line): await self.speak(line.rawValue)
+                case .text(let text): await self.speak(text)
                 case .sound(let grapheme): await self.playSound(grapheme)
+                case .example(let grapheme): await self.speak(Self.example(for: grapheme))
                 case .pause(let seconds): try? await Task.sleep(for: .seconds(seconds))
                 }
             }
@@ -58,8 +91,26 @@ final class Voice: NSObject, ObservableObject {
         resume()
     }
 
-    private func speak(_ utterance: AVSpeechUtterance) async {
-        utterance.voice = speechVoice
+    static func example(for text: String) -> String {
+        let atEnd = ["x", "ng", "ck", "ff", "ll", "ss", "zz"].contains(text)
+        return (atEnd ? "like the end of " : "as in ") + (Curriculum.shared.grapheme(text)?.example ?? "")
+    }
+
+    static func recording(of text: String) -> URL? {
+        guard let name = recordings[text] ?? recordings[text.lowercased()] else { return nil }
+        return Bundle.main.url(forResource: name, withExtension: "m4a")
+    }
+
+    static func recording(ofSound sound: String) -> URL? {
+        Bundle.main.url(forResource: "v-sound-\(sound)", withExtension: "m4a")
+    }
+
+    private func speak(_ text: String) async {
+        if let url = Self.recording(of: text) {
+            await play(url)
+            return
+        }
+        let utterance = AVSpeechUtterance(string: text)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.8
         await withCheckedContinuation { continuation in
             waiting = (ObjectIdentifier(utterance), continuation)
@@ -68,19 +119,21 @@ final class Voice: NSObject, ObservableObject {
     }
 
     private func playSound(_ text: String) async {
-        guard let grapheme = Curriculum.shared.grapheme(text) else { return }
-        if recordedSounds.contains(grapheme.sound),
-           let player = try? AVAudioPlayer(contentsOf: Self.file(for: grapheme.sound)) {
-            self.player = player
-            player.delegate = self
-            await withCheckedContinuation { continuation in
-                waiting = (ObjectIdentifier(player), continuation)
-                if !player.play() { resume() }
-            }
-        } else {
-            let key = NSAttributedString.Key(rawValue: AVSpeechSynthesisIPANotationAttribute)
-            let spoken = NSAttributedString(string: grapheme.text, attributes: [key: grapheme.ipa])
-            await speak(AVSpeechUtterance(attributedString: spoken))
+        let sound = Curriculum.shared.sound(of: text)
+        if recordedSounds.contains(sound) {
+            await play(Self.file(for: sound))
+        } else if let url = Self.recording(ofSound: sound) {
+            await play(url)
+        }
+    }
+
+    private func play(_ url: URL) async {
+        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        self.player = player
+        player.delegate = self
+        await withCheckedContinuation { continuation in
+            waiting = (ObjectIdentifier(player), continuation)
+            if !player.play() { resume() }
         }
     }
 
@@ -90,14 +143,19 @@ final class Voice: NSObject, ObservableObject {
         waiting.continuation.resume()
     }
 
-    private static func bestVoice() -> AVSpeechSynthesisVoice? {
-        let preferred = AVSpeechSynthesisVoice.currentLanguageCode()
-        let language = preferred.hasPrefix("en") ? preferred : "en-US"
-        return AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language == language && !$0.voiceTraits.contains(.isNoveltyVoice) }
-            .max { $0.quality.rawValue < $1.quality.rawValue }
-            .flatMap { $0.quality == .default ? nil : $0 }
-            ?? AVSpeechSynthesisVoice(language: language)
+    // MARK: Quiet effects
+
+    enum Effect: String { case water, leaves, grow }
+
+    func play(_ effect: Effect) {
+        guard softSounds, let url = Bundle.main.url(forResource: "fx-\(effect.rawValue)", withExtension: "wav") else { return }
+        self.effect = try? AVAudioPlayer(contentsOf: url)
+        self.effect?.numberOfLoops = effect == .water ? -1 : 0
+        self.effect?.play()
+    }
+
+    func stopEffect() {
+        effect?.setVolume(0, fadeDuration: 0.3)
     }
 
     // MARK: Recording a grown-up's voice

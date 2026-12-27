@@ -16,11 +16,36 @@ struct ReadingProgress: Codable, Equatable {
     var dailyVisits = 2
     var lastDay = ""
     var visitsOnLastDay = 0
+    /// Which of a plant's three colours she picked, by lesson.
+    var seeds: [Int: Int] = [:]
+    var softSounds = true
+    var gentleMovement = true
+
+    init() {}
+
+    /// Anything missing keeps its default, so an update never clears a meadow.
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        finished = try saved.decodeIfPresent([Int: Int].self, forKey: .finished) ?? finished
+        needsPractice = try saved.decodeIfPresent([String: Int].self, forKey: .needsPractice) ?? needsPractice
+        startLesson = try saved.decodeIfPresent(Int.self, forKey: .startLesson) ?? startLesson
+        dailyVisits = try saved.decodeIfPresent(Int.self, forKey: .dailyVisits) ?? dailyVisits
+        lastDay = try saved.decodeIfPresent(String.self, forKey: .lastDay) ?? lastDay
+        visitsOnLastDay = try saved.decodeIfPresent(Int.self, forKey: .visitsOnLastDay) ?? visitsOnLastDay
+        seeds = try saved.decodeIfPresent([Int: Int].self, forKey: .seeds) ?? seeds
+        softSounds = try saved.decodeIfPresent(Bool.self, forKey: .softSounds) ?? softSounds
+        gentleMovement = try saved.decodeIfPresent(Bool.self, forKey: .gentleMovement) ?? gentleMovement
+    }
 
     func stagesDone(_ lesson: Int) -> Int { finished[lesson] ?? 0 }
 
     func isComplete(_ lesson: Int, in curriculum: Curriculum) -> Bool {
         stagesDone(lesson) >= curriculum.lessons[lesson].stages.count
+    }
+
+    /// How grown a lesson's plant is, from 0 to 1.
+    func growth(_ lesson: Int, in curriculum: Curriculum) -> Double {
+        min(1, Double(stagesDone(lesson)) / Double(curriculum.lessons[lesson].stages.count))
     }
 
     func nextVisit(in curriculum: Curriculum) -> Visit? {
