@@ -6,7 +6,6 @@ import CoreML
 actor Ear {
     static let shared = Ear()
     static let rate = 16_000.0
-    static let samplesPerFrame = 320
     /// Shorter sound is filled up to the next of these lengths: 2, 4 or 8 seconds.
     static let lengths = [32_000, 64_000, 128_000]
 
@@ -56,9 +55,10 @@ actor Ear {
         }
         guard let output = value.multiArrayValue else { return nil }
         let all = MLShapedArray<Float>(output).scalars
-        let used = min(all.count / PhoneFrames.phones.count, samples.count / Self.samplesPerFrame + 1)
+        // The model often settles on a last "t" or "k" a little after it was
+        // said, so the frames beyond the end of the sound count too.
         guard all.allSatisfy({ $0.isFinite }) else { return nil }
-        return PhoneFrames(logits: Array(all.prefix(used * PhoneFrames.phones.count)))
+        return PhoneFrames(logits: all)
     }
 
     /// Converts to the rate the model expects.

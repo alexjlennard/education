@@ -296,6 +296,8 @@ final class MeadowUITests: XCTestCase {
         while app.buttons["Right fish"].waitForExistence(timeout: 3) {
             snap("41-pond")
             pick(app.buttons["Right fish"])
+            // The fish swim, so on a slow machine a tap can miss.
+            if !app.buttons["Next"].waitForExistence(timeout: 10), app.buttons["Right fish"].exists { pick(app.buttons["Right fish"]) }
             XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
             snap("42-pond-caught")
             app.buttons["Next"].tap()

@@ -566,7 +566,9 @@ final class MeadowTests: XCTestCase {
 
     /// The real speech model, on the app's own voice.
     func testTheSpeechModelRecognizesWords() async throws {
+        let start = Date()
         let loaded = await Ear.shared.load()
+        print("EAR loaded in \(Date().timeIntervalSince(start)) s")
         XCTAssertTrue(loaded)
         let words = ["cat", "pan", "ship", "sun", "sat", "duck", "fox", "bed"]
         var right = 0

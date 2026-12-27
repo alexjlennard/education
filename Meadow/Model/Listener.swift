@@ -224,13 +224,14 @@ final class Listener: ObservableObject {
             guard gate.hasSpoken, isNew, gate.quietFor > 0.3 || gate.spokenFor > checked + 0.8 else { return false }
             checked = gate.spokenFor
             // The model listens to 8 seconds at a time.
-            from = max(from, microphone.seconds - 7.9)
+            let until = microphone.seconds
+            from = max(from, until - 7.9)
             guard let frames = await phones(in: microphone, from: from) else { return false }
             let heard = ReadingMatcher.follow(line, from: next, in: frames)
             guard let last = heard.found.last else { return false }
             found.formUnion(heard.found)
             next = last + 1
-            from += Double(heard.end) * PhoneFrames.secondsPerFrame
+            from = min(from + Double(heard.end) * PhoneFrames.secondsPerFrame, until)
             return progress(found)
         } finally: { _ in }
     }
