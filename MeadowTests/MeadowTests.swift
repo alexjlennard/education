@@ -514,6 +514,24 @@ final class MeadowTests: XCTestCase {
         XCTAssertTrue(ReadingMatcher.progress(of: line, in: ["hello", "mummy"]).isEmpty)
     }
 
+    /// A stuck audio service must never freeze the screen.
+    @MainActor
+    func testVoiceNeverHoldsUpTheScreen() async {
+        AudioWork.add { Thread.sleep(forTimeInterval: 3) }
+        let start = Date()
+        let voice = Voice()
+        voice.say(.sound("a"))
+        voice.play(.grow)
+        try? await Task.sleep(for: .milliseconds(300))
+        voice.stop()
+        voice.stopEffect()
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+        // Once the service is back, she hears the next thing and the app knows when it ends.
+        let spoken = expectation(description: "spoken")
+        voice.say(.sound("a"), .then { spoken.fulfill() })
+        await fulfillment(of: [spoken], timeout: 60)
+    }
+
     func testVoiceGateHearsSpeechButNotTheRoom() {
         var gate = VoiceGate()
         for _ in 0..<100 { gate.add(0.004, seconds: 0.02) }

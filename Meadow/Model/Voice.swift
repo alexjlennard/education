@@ -74,16 +74,24 @@ final class Voice: NSObject, ObservableObject {
 
     static let recordings: [String: String] = loadResource("voice")
 
-    private let synthesizer = AVSpeechSynthesizer()
+    /// Only for words without a recording, so it is made when first needed.
+    private lazy var synthesizer: AVSpeechSynthesizer = {
+        let synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = self
+        hasSynthesizer = true
+        return synthesizer
+    }()
+    private var hasSynthesizer = false
     private var player: AVAudioPlayer?
-    private var effect: AVAudioPlayer?
+    /// Only touched from `AudioWork`.
+    private nonisolated(unsafe) static var effect: AVAudioPlayer?
     private var recorder: AVAudioRecorder?
+    private var isStartingRecording = false
     private var queue: Task<Void, Never>?
     private var waiting: (id: ObjectIdentifier, continuation: CheckedContinuation<Void, Never>)?
 
     override init() {
         super.init()
-        synthesizer.delegate = self
         Self.usePlayback()
         recordedSounds = Set(Curriculum.shared.graphemes.map(\.sound).filter {
             FileManager.default.fileExists(atPath: Self.file(for: $0).path)
@@ -120,9 +128,9 @@ final class Voice: NSObject, ObservableObject {
     func stop() {
         queue?.cancel()
         queue = nil
-        player?.stop()
+        if let player { AudioWork.add { player.stop() } }
         player = nil
-        synthesizer.stopSpeaking(at: .immediate)
+        if hasSynthesizer { synthesizer.stopSpeaking(at: .immediate) }
         resume()
     }
 
@@ -163,12 +171,24 @@ final class Voice: NSObject, ObservableObject {
     }
 
     private func play(_ url: URL) async {
-        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        let made = await AudioWork.run { try? AVAudioPlayer(contentsOf: url) }
+        // She may have moved on while it was getting ready.
+        guard let player = made, !Task.isCancelled else { return }
         self.player = player
         player.delegate = self
         await withCheckedContinuation { continuation in
-            waiting = (ObjectIdentifier(player), continuation)
-            if !player.play() { resume() }
+            let id = ObjectIdentifier(player)
+            waiting = (id, continuation)
+            AudioWork.add {
+                let started = player.play()
+                let length = started ? player.duration + 1 : 0
+                Task { @MainActor [weak self] in
+                    // Normally the player says when it has finished. This is in case it never does.
+                    try? await Task.sleep(for: .seconds(length))
+                    // Using the player here also keeps its identity from being reused.
+                    self?.resume(ObjectIdentifier(player))
+                }
+            }
         }
     }
 
@@ -184,13 +204,16 @@ final class Voice: NSObject, ObservableObject {
 
     func play(_ effect: Effect) {
         guard softSounds, let url = Bundle.main.url(forResource: "fx-\(effect.rawValue)", withExtension: "wav") else { return }
-        self.effect = try? AVAudioPlayer(contentsOf: url)
-        self.effect?.numberOfLoops = effect == .water ? -1 : 0
-        self.effect?.play()
+        AudioWork.add {
+            Self.effect?.stop()
+            Self.effect = try? AVAudioPlayer(contentsOf: url)
+            Self.effect?.numberOfLoops = effect == .water ? -1 : 0
+            Self.effect?.play()
+        }
     }
 
     func stopEffect() {
-        effect?.setVolume(0, fadeDuration: 0.3)
+        AudioWork.add { Self.effect?.setVolume(0, fadeDuration: 0.3) }
     }
 
     // MARK: Recording a grown-up's voice
@@ -200,44 +223,51 @@ final class Voice: NSObject, ObservableObject {
             finishRecording()
             return
         }
+        guard !isStartingRecording else { return }
+        isStartingRecording = true
         Task {
+            defer { isStartingRecording = false }
             guard await AVAudioApplication.requestRecordPermission() else {
                 microphoneDenied = true
                 return
             }
-            startRecording(sound)
+            await startRecording(sound)
         }
     }
 
-    private func startRecording(_ sound: String) {
+    private func startRecording(_ sound: String) async {
         stop()
         let url = Self.file(for: sound)
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
-        try? session.setActive(true)
-        let settings: [String: Any] = [
-            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 44_100,
-            AVNumberOfChannelsKey: 1,
-        ]
-        recorder = try? AVAudioRecorder(url: url, settings: settings)
-        guard recorder?.record(forDuration: 4) == true else {
-            recorder = nil
-            Self.usePlayback()
-            return
+        let recorder = await AudioWork.run { () -> AVAudioRecorder? in
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
+            try? session.setActive(true)
+            let settings: [String: Any] = [
+                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+                AVSampleRateKey: 44_100,
+                AVNumberOfChannelsKey: 1,
+            ]
+            guard let recorder = try? AVAudioRecorder(url: url, settings: settings), recorder.record(forDuration: 4) else { return nil }
+            return recorder
         }
-        recorder?.delegate = self
+        guard let recorder else { return Self.usePlayback() }
+        recorder.delegate = self
+        self.recorder = recorder
         recordingSound = sound
     }
 
     func finishRecording() {
         guard let sound = recordingSound else { return }
-        recorder?.stop()
-        recorder = nil
+        let recorder = recorder
+        self.recorder = nil
         recordingSound = nil
-        recordedSounds.insert(sound)
+        Task {
+            // The file is only complete once the recorder has stopped.
+            await AudioWork.run { recorder?.stop() }
+            recordedSounds.insert(sound)
+        }
         Self.usePlayback()
     }
 
@@ -269,7 +299,7 @@ final class Voice: NSObject, ObservableObject {
 
     static func usePlayback() {
         // .playback keeps the sounds audible when the mute switch is on.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        AudioWork.add { try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio) }
     }
 
     private static func file(for sound: String) -> URL {

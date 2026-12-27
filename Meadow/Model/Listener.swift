@@ -277,38 +277,45 @@ final class Listener: ObservableObject {
         }
         #endif
         guard Self.isAllowed else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
-        try? session.setActive(true)
         let microphone = Microphone()
-        let started = microphone.start(words: Self.canRecognizeWords ? words : []) { [weak self] level, seconds in
+        let hints = Self.canRecognizeWords ? words : []
+        let onLevel: @Sendable (Float, Double) -> Void = { [weak self] level, seconds in
             Task { @MainActor in
                 guard let self, self.turn == mine else { return }
                 self.gate.add(level, seconds: seconds)
                 self.level = min(1, Double(level) * 9)
             }
-        } heard: { [weak self] text in
+        }
+        let onHeard: @Sendable (String) -> Void = { [weak self] text in
             Task { @MainActor in
                 guard let self, self.turn == mine else { return }
                 self.heard = ReadingMatcher.words(in: text)
             }
         }
-        if started {
+        // Set before the microphone starts, so the voice doesn't begin meanwhile.
+        Voice.microphoneIsOpen = true
+        let started = await AudioWork.run {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
+            try? session.setActive(true)
+            return microphone.start(words: hints, level: onLevel, heard: onHeard)
+        }
+        if started, !Task.isCancelled, turn == mine {
             self.microphone = microphone
-            Voice.microphoneIsOpen = true
             isListening = true
             let start = Date()
             while !Task.isCancelled, turn == mine, Date().timeIntervalSince(start) < seconds, !isDone() {
                 try? await Task.sleep(for: .milliseconds(60))
             }
         }
-        microphone.stop()
+        await AudioWork.run { microphone.stop() }
         if !Task.isCancelled, turn == mine { finally(microphone) }
         // A newer turn may already be using the microphone.
         guard turn == mine else { return }
         self.microphone = nil
         isListening = false
         level = 0
+        // The voice starts after this, because both wait in the same line.
         Voice.usePlayback()
         Voice.microphoneIsOpen = false
     }
