@@ -1,14 +1,23 @@
 import SwiftUI
 
+/// She meets a letter, hears its sound and says it back. When the app is allowed
+/// to listen, she then hears herself, followed by the sound again to compare.
 struct MeetView: View {
     let grapheme: String
     let done: () -> Void
     @EnvironmentObject private var voice: Voice
+    @EnvironmentObject private var listener: Listener
+    @State private var turn: Task<Void, Never>?
+    @State private var asked = false
     @Environment(\.roomScale) private var k
 
     var body: some View {
         VStack(spacing: 24 * k) {
-            Button { voice.say(.sound(grapheme)) } label: { LetterTile(text: grapheme, size: 220 * k) }
+            Button {
+                guard asked else { return }
+                turn?.cancel()
+                voice.say(.sound(grapheme), .then { herTurn() })
+            } label: { LetterTile(text: grapheme, size: 220 * k) }
                 .buttonStyle(QuietPress())
                 .accessibilityLabel("Hear the sound \(grapheme)")
                 .accessibilityIdentifier("Letter")
@@ -24,12 +33,40 @@ struct MeetView: View {
                     Button { voice.say(.example(grapheme)) } label: { Art(picture).frame(width: 96 * k, height: 96 * k) }
                         .buttonStyle(QuietPress())
                         .accessibilityLabel(Voice.example(for: grapheme))
+                        .disabled(!asked)
                 }
             }
+            if listener.isOn { ListeningEar() }
+        }
+        .onDisappear { turn?.cancel() }
+        .task {
+            // In case the voice is cut off.
+            try? await Task.sleep(for: .seconds(20))
+            if !Task.isCancelled, !asked { finishAsking() }
         }
         .onAppear {
             voice.say(.pause(0.4), .line(grapheme.count > 1 ? .theseLetters : .thisLetter), .sound(grapheme), .pause(0.3),
-                      .example(grapheme), .pause(0.5), .sound(grapheme), .pause(0.4), .line(.youSay))
+                      .example(grapheme), .pause(0.5), .sound(grapheme), .pause(0.4), .line(.youSay),
+                      .then { finishAsking() })
+        }
+    }
+
+    private func finishAsking() {
+        asked = true
+        if listener.isOn { herTurn() } else { done() }
+    }
+
+    private func herTurn() {
+        guard listener.isOn else { return }
+        turn?.cancel()
+        turn = Task {
+            let result = await listener.hear(nil, for: 6)
+            guard !Task.isCancelled else { return }
+            if let recording = result.recording {
+                voice.say(.hers(recording), .pause(0.35), .sound(grapheme))
+            } else {
+                voice.say(.sound(grapheme))
+            }
             done()
         }
     }
@@ -136,15 +173,16 @@ struct FindView: View {
     @Environment(\.roomScale) private var k
     @State private var tried: Set<String> = []
     @State private var found = false
+    @State private var asked = false
 
     var body: some View {
         VStack(spacing: 44 * k) {
             if let word {
-                Button { voice.say(.text(word.text)) } label: { PictureCard(picture: word.picture, size: 190 * k) }
+                Button { hearAgain() } label: { PictureCard(picture: word.picture, size: 190 * k) }
                     .buttonStyle(QuietPress())
                     .accessibilityLabel("Hear it again")
             } else {
-                RoundButton(icon: "ear", label: "Hear it again", size: 96 * k) { voice.say(clue) }
+                RoundButton(icon: "ear", label: "Hear it again", size: 96 * k) { hearAgain() }
             }
             HStack(spacing: 0) {
                 ForEach(options, id: \.self) { option in
@@ -160,6 +198,7 @@ struct FindView: View {
                     .accessibilityIdentifier(option == target ? "Right tile" : "Other tile")
                 }
             }
+            .waits(for: $asked)
         }
         .animation(.easeInOut(duration: 0.4), value: tried)
         .animation(.easeInOut(duration: 0.4), value: found)
@@ -172,9 +211,12 @@ struct FindView: View {
         return [.sound(target), .pause(0.2), .example(target)]
     }
 
+    /// Nothing can be chosen until this has been said.
     private var question: [Voice.Part] {
-        word == nil ? [.line(.which)] + clue : clue + [.pause(0.3), .line(.starts)]
+        (word == nil ? [.line(.which)] + clue : clue + [.pause(0.3), .line(.starts)]) + [.then { asked = true }]
     }
+
+    private func hearAgain() { voice.say(asked ? clue : question) }
 
     private func choose(_ option: String) {
         if option == target {
@@ -184,6 +226,7 @@ struct FindView: View {
             done()
         } else {
             tried.insert(option)
+            asked = false
             voice.say([.line(.thatSays), .sound(option), .pause(0.5)] + question)
         }
     }

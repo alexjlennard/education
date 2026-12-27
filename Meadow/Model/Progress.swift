@@ -23,6 +23,11 @@ struct ReadingProgress: Codable, Equatable {
     /// Her first name, typed by a grown-up. It never leaves this device.
     var name = ""
     var askedName = false
+    /// Whether the app listens when it asks her to say something.
+    var listens = false
+    var askedListening = false
+    /// Words the app has recognized her reading aloud, and how often.
+    var readAloud: [String: Int] = [:]
     /// Listening games come before and between the first lessons.
     var gentleStart = true
     var listened = 0
@@ -56,6 +61,9 @@ struct ReadingProgress: Codable, Equatable {
         gentleMovement = try saved.decodeIfPresent(Bool.self, forKey: .gentleMovement) ?? gentleMovement
         name = try saved.decodeIfPresent(String.self, forKey: .name) ?? name
         askedName = try saved.decodeIfPresent(Bool.self, forKey: .askedName) ?? askedName
+        listens = try saved.decodeIfPresent(Bool.self, forKey: .listens) ?? listens
+        askedListening = try saved.decodeIfPresent(Bool.self, forKey: .askedListening) ?? askedListening
+        readAloud = try saved.decodeIfPresent([String: Int].self, forKey: .readAloud) ?? readAloud
         gentleStart = try saved.decodeIfPresent(Bool.self, forKey: .gentleStart) ?? gentleStart
         listened = try saved.decodeIfPresent(Int.self, forKey: .listened) ?? listened
         nameBuilt = try saved.decodeIfPresent(Bool.self, forKey: .nameBuilt) ?? nameBuilt

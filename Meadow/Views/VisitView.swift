@@ -164,24 +164,70 @@ struct Backdrop: View {
     }
 }
 
+/// Her plant in its patch of soil. Touch it and it rustles.
 struct PlantInBed: View {
     let plant: Plant
     let color: Int
     let growth: Double
+    var thirst = 0.0
+    /// Damp soil is darker.
+    var damp = 0.0
+    @State private var rustle = 0.0
 
     var body: some View {
-        PlantView(plant: plant, color: color, growth: growth)
-            .drift(.sway)
-            .background(alignment: .bottom) {
-                GeometryReader { geo in
+        Living { time in
+            PlantView(plant: plant, color: color, growth: growth, thirst: thirst, time: time, rustle: rustle)
+        }
+        .aspectRatio(200 / 240, contentMode: .fit)
+        .background(alignment: .bottom) {
+            GeometryReader { geo in
+                ZStack {
                     Ellipse().fill(Palette.soil)
-                        .frame(width: geo.size.width * 0.42, height: geo.size.height * 0.09)
-                        .position(x: geo.size.width / 2, y: geo.size.height * 225 / 240)
+                    Ellipse().fill(Color(hex: "#7d5c44")).opacity(damp * 0.7)
                 }
+                .frame(width: geo.size.width * 0.42, height: geo.size.height * 0.09)
+                .position(x: geo.size.width / 2, y: geo.size.height * 225 / 240)
             }
-            .accessibilityElement()
-            .accessibilityLabel("Your \(plant.name)")
-            .accessibilityIdentifier("Plant")
+        }
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded { brush() })
+        .onChange(of: growth) { brush(0.35) }
+        .accessibilityElement()
+        .accessibilityLabel("Your \(plant.name)")
+        .accessibilityIdentifier("Plant")
+    }
+
+    private func brush(_ strength: Double = 1) {
+        guard rustle == 0 else { return }
+        Task {
+            withAnimation(.easeOut(duration: 0.25)) { rustle = strength }
+            try? await Task.sleep(for: .seconds(0.3))
+            withAnimation(.easeOut(duration: 2.2)) { rustle = 0 }
+        }
+    }
+}
+
+/// A few petals that float away when a plant comes into bloom. They fall once.
+struct FallingPetals: View {
+    let color: Color
+    @State private var fallen = false
+
+    var body: some View {
+        GeometryReader { geo in
+            ForEach(0..<9, id: \.self) { i in
+                let start = CGPoint(x: geo.size.width * (0.3 + 0.05 * Double(i * 5 % 9)), y: geo.size.height * (0.12 + 0.03 * Double(i * 4 % 9)))
+                Ellipse().fill(color)
+                    .frame(width: geo.size.width * 0.028, height: geo.size.width * 0.045)
+                    .rotationEffect(.degrees(fallen ? Double(i * 97 % 360) + 200 : Double(i * 40)))
+                    .position(x: start.x + (fallen ? geo.size.width * (0.1 + 0.05 * Double(i % 4)) * (i % 3 == 0 ? -1 : 1) : 0),
+                              y: fallen ? geo.size.height * (0.93 + 0.012 * Double(i % 5)) : start.y)
+                    .opacity(fallen ? 0 : 0.9)
+                    .animation(.easeInOut(duration: 5 + Double(i % 4) * 0.8).delay(1.2 + Double(i) * 0.35), value: fallen)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { fallen = true }
     }
 }
 
@@ -191,6 +237,7 @@ struct SeedView: View {
     let chosen: Int?
     let choose: (Int) -> Void
     @EnvironmentObject private var voice: Voice
+    @State private var asked = false
     @Environment(\.roomScale) private var k
 
     var body: some View {
@@ -208,8 +255,9 @@ struct SeedView: View {
                 .accessibilityIdentifier("Seed \(i + 1)")
             }
         }
+        .waits(for: $asked)
         .animation(.easeInOut(duration: 0.3), value: chosen)
-        .onAppear { voice.say(.pause(0.4), .line(.seed)) }
+        .onAppear { voice.say(.pause(0.4), .line(.seed), .then { asked = true }) }
     }
 }
 
@@ -240,7 +288,9 @@ struct WaterView: View {
             let canSize = 120 * k
             let foot = geo.size.height - min(170 * k, geo.size.height * 0.23) * 0.55
             ZStack {
-                PlantInBed(plant: Plant.all[lesson], color: color, growth: from + (to - from) * water)
+                PlantInBed(plant: Plant.all[lesson], color: color, growth: from + (to - from) * water,
+                           thirst: isReread ? 0 : pow(1 - water, 1.5), damp: water)
+                    .overlay { if bloomed, finished, Drift.allowed { FallingPetals(color: Color(hex: Plant.all[lesson].colors[color % 3][0])) } }
                     .frame(height: plantHeight)
                     .position(x: geo.size.width / 2, y: foot - plantHeight * 0.44)
                 if bloomed {

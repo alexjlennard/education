@@ -3,13 +3,15 @@ import SwiftUI
 /// Draws its content again and again as time passes, and holds still when
 /// movement is turned off.
 struct Living<Content: View>: View {
+    /// Things that are out of sight don't need to move.
+    var isInView = true
     @ViewBuilder let content: (Double?) -> Content
     @EnvironmentObject private var store: ProgressStore
 
     var body: some View {
         if let moment = Self.fixedMoment {
             content(moment)
-        } else if Drift.allowed, store.progress.gentleMovement {
+        } else if isInView, Drift.allowed, store.progress.gentleMovement {
             TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
                 content(timeline.date.timeIntervalSinceReferenceDate)
             }
@@ -55,6 +57,7 @@ struct VisitorView: View {
     let unit: CGFloat
     let seed: Int
     let light: Daylight
+    let isInView: Bool
     @EnvironmentObject private var voice: Voice
     @State private var hop = false
 
@@ -64,7 +67,7 @@ struct VisitorView: View {
         let size = visitor.size * unit
         // Animals with a drawing of themselves asleep use it at night.
         let asleep = light == .night && Gait.sleepers.contains(visitor.art)
-        Living { time in
+        Living(isInView: isInView) { time in
             let pose = time.map { AnimalPose.at($0, gait: gait, span: span(gait), seed: seed, asleep: asleep) }
                 ?? AnimalPose(eyesClosed: asleep)
             Button(action: greet) { AnimalArt(animal: visitor.art, pose: pose) }
@@ -90,8 +93,11 @@ struct VisitorView: View {
 
     private func greet() {
         voice.say(.text(spot.visitor.art))
-        withAnimation(.easeOut(duration: 0.28)) { hop = true }
-        withAnimation(.easeIn(duration: 0.3).delay(0.28)) { hop = false }
+        Task {
+            withAnimation(.easeOut(duration: 0.28)) { hop = true }
+            try? await Task.sleep(for: .seconds(0.28))
+            withAnimation(.easeIn(duration: 0.3)) { hop = false }
+        }
     }
 }
 

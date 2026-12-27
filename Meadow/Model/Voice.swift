@@ -59,12 +59,18 @@ final class Voice: NSObject, ObservableObject {
         case beat(String)
         /// Runs when the voice gets this far, to point at what is being named.
         case then(@MainActor () -> Void)
+        /// What she just said, played once and then deleted.
+        case hers(URL)
     }
 
     @Published private(set) var recordingSound: String?
     @Published private(set) var recordedSounds: Set<String> = []
     @Published var microphoneDenied = false
     var softSounds = true
+
+    /// While she is being listened to, the app waits for the microphone to close
+    /// before it speaks, so the two never overlap.
+    static var microphoneIsOpen = false
 
     static let recordings: [String: String] = loadResource("voice")
 
@@ -78,7 +84,7 @@ final class Voice: NSObject, ObservableObject {
     override init() {
         super.init()
         synthesizer.delegate = self
-        usePlayback()
+        Self.usePlayback()
         recordedSounds = Set(Curriculum.shared.graphemes.map(\.sound).filter {
             FileManager.default.fileExists(atPath: Self.file(for: $0).path)
         })
@@ -92,6 +98,7 @@ final class Voice: NSObject, ObservableObject {
         stop()
         guard recordingSound == nil else { return }
         queue = Task { [weak self] in
+            for _ in 0..<20 where Self.microphoneIsOpen { try? await Task.sleep(for: .milliseconds(30)) }
             for part in parts {
                 guard let self, !Task.isCancelled else { return }
                 switch part {
@@ -101,6 +108,9 @@ final class Voice: NSObject, ObservableObject {
                 case .example(let grapheme): await self.speak(Self.example(for: grapheme))
                 case .beat(let beat): await self.speak("beat " + beat)
                 case .then(let act): act()
+                case .hers(let url):
+                    await self.play(url)
+                    try? FileManager.default.removeItem(at: url)
                 case .pause(let seconds): try? await Task.sleep(for: .seconds(seconds))
                 }
             }
@@ -215,7 +225,7 @@ final class Voice: NSObject, ObservableObject {
         recorder = try? AVAudioRecorder(url: url, settings: settings)
         guard recorder?.record(forDuration: 4) == true else {
             recorder = nil
-            usePlayback()
+            Self.usePlayback()
             return
         }
         recorder?.delegate = self
@@ -228,7 +238,7 @@ final class Voice: NSObject, ObservableObject {
         recorder = nil
         recordingSound = nil
         recordedSounds.insert(sound)
-        usePlayback()
+        Self.usePlayback()
     }
 
     func deleteRecording(_ sound: String) {
@@ -236,7 +246,7 @@ final class Voice: NSObject, ObservableObject {
         recordedSounds.remove(sound)
     }
 
-    private func usePlayback() {
+    static func usePlayback() {
         // .playback keeps the sounds audible when the mute switch is on.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
     }

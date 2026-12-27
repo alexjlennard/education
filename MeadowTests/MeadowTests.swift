@@ -300,4 +300,38 @@ final class MeadowTests: XCTestCase {
         }
         for animal in Gait.sleepers { XCTAssertNotNil(UIImage(named: "Art/\(animal)-asleep"), animal) }
     }
+
+    // MARK: Listening to her read
+
+    func testReadingIsMatchedKindly() {
+        XCTAssertEqual(ReadingMatcher.compare("cat", with: "cat"), .exact)
+        XCTAssertEqual(ReadingMatcher.compare("10", with: "ten"), .exact)
+        XCTAssertEqual(ReadingMatcher.compare("cap", with: "cat"), .near)
+        XCTAssertEqual(ReadingMatcher.compare("dog", with: "cat"), .none)
+        XCTAssertEqual(ReadingMatcher.compare("a", with: "at"), .none)
+        XCTAssertEqual(ReadingMatcher.best(in: ["dog", "cap", "cat"], for: "cat"), .exact)
+        XCTAssertEqual(ReadingMatcher.words(in: "Tap a pan."), ["tap", "a", "pan"])
+    }
+
+    func testStoryLinesAreFollowedInOrder() {
+        let line = ["the", "dog", "sat", "on", "the", "mat"]
+        XCTAssertEqual(ReadingMatcher.progress(of: line, in: line), Set(0..<6))
+        XCTAssertEqual(ReadingMatcher.progress(of: line, in: ["the", "dog"]), [0, 1])
+        // A repeated word and a missed one don't stop her.
+        XCTAssertTrue(ReadingMatcher.progress(of: line, in: ["the", "dog", "dog", "sat", "the", "mat"]).isSuperset(of: [0, 1, 2, 4, 5]))
+        XCTAssertTrue(ReadingMatcher.progress(of: line, in: ["hello", "mummy"]).isEmpty)
+    }
+
+    func testVoiceGateHearsSpeechButNotTheRoom() {
+        var gate = VoiceGate()
+        for _ in 0..<100 { gate.add(0.004, seconds: 0.02) }
+        XCTAssertFalse(gate.hasSpoken)
+        for _ in 0..<10 { gate.add(0.05, seconds: 0.02) }
+        XCTAssertTrue(gate.hasSpoken)
+        for _ in 0..<50 { gate.add(0.004, seconds: 0.02) }
+        XCTAssertGreaterThan(gate.quietFor, 0.9)
+        var click = VoiceGate()
+        for i in 0..<100 { click.add(i == 50 ? 0.3 : 0.004, seconds: 0.02) }
+        XCTAssertFalse(click.hasSpoken)
+    }
 }

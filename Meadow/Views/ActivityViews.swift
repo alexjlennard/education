@@ -124,10 +124,11 @@ struct BeatsView: View {
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var tapped = 0
+    @State private var asked = false
 
     var body: some View {
         VStack(spacing: 32 * k) {
-            Button { voice.say(.text(beats.word)) } label: { PictureCard(picture: beats.word, size: 170 * k) }
+            Button { voice.say(asked ? [.text(beats.word)] : question) } label: { PictureCard(picture: beats.word, size: 170 * k) }
                 .buttonStyle(QuietPress())
                 .accessibilityLabel("Hear it again")
             HStack(spacing: 18 * k) {
@@ -142,11 +143,14 @@ struct BeatsView: View {
                 .buttonStyle(QuietPress())
                 .accessibilityLabel("Drum")
                 .accessibilityIdentifier("Drum")
+                .waits(for: $asked)
         }
         .animation(.easeInOut(duration: 0.2), value: tapped)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: tapped)
-        .onAppear { voice.say(.pause(0.4), .text(beats.word), .pause(0.4), .line(.drum)) }
+        .onAppear { voice.say([.pause(0.4)] + question) }
     }
+
+    private var question: [Voice.Part] { [.text(beats.word), .pause(0.4), .line(.drum), .then { asked = true }] }
 
     private func tap() {
         // After the last beat, the drum starts the word again.
@@ -176,12 +180,13 @@ struct ChoosePictureView: View {
     @State private var named: String?
     @State private var tried: Set<String> = []
     @State private var found = false
+    @State private var asked = false
 
     var body: some View {
         let count = CGFloat(options.count)
         let card = min(170 * k, (width - 16 * (count - 1)) / count)
         VStack(spacing: 44 * k) {
-            Button { voice.say(question) } label: {
+            Button { voice.say(asked ? question : names + question) } label: {
                 if kind == .rhyme {
                     PictureCard(picture: ListeningGames.picture(for: prompt), size: 150 * k, fill: Palette.sky)
                 } else {
@@ -205,6 +210,7 @@ struct ChoosePictureView: View {
                     .accessibilityIdentifier(option == target ? "Right picture" : "Other picture")
                 }
             }
+            .waits(for: $asked, dims: false)
         }
         .animation(.easeInOut(duration: 0.3), value: named)
         .animation(.easeInOut(duration: 0.4), value: tried)
@@ -224,7 +230,10 @@ struct ChoosePictureView: View {
         Curriculum.shared.split(prompt).flatMap { [.sound($0), .pause(0.45)] }
     }
 
-    private var question: [Voice.Part] {
+    /// Nothing can be chosen until this has been said.
+    private var question: [Voice.Part] { clue + [.then { asked = true }] }
+
+    private var clue: [Voice.Part] {
         switch kind {
         case .first: return [.line(.whichStarts), .sound(prompt), .pause(0.3), .sound(prompt)]
         case .rhyme: return [.line(.whichRhymes), .text(prompt)]
@@ -236,6 +245,7 @@ struct ChoosePictureView: View {
         named = nil
         guard option == target else {
             tried.insert(option)
+            asked = false
             let why: [Voice.Part] = kind == .first
                 ? [.text(option), .line(.startsWith), .sound(ListeningGames.firstSound(option))] : [.text(option)]
             voice.say(why + [.pause(0.6)] + question)
@@ -265,6 +275,7 @@ struct NameView: View {
     @State private var heard = 0
     @State private var placed: [Int] = []
     @State private var misses = 0
+    @State private var asked = false
 
     init(letters: [NameLetter], close: @escaping () -> Void) {
         self.letters = letters
@@ -304,6 +315,7 @@ struct NameView: View {
                         }
                     }
                     .frame(maxWidth: 330 * k)
+                    .waits(for: $asked)
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: heard)
@@ -318,7 +330,7 @@ struct NameView: View {
     private func hear() {
         let now = sound(heard)
         heard += 1
-        voice.say(now + [.pause(0.5)] + (listening ? sound(heard) : [.line(.buildName)]))
+        voice.say(now + [.pause(0.5)] + (listening ? sound(heard) : [.line(.buildName), .then { asked = true }]))
     }
 
     private func hint(_ i: Int) -> Bool { misses >= 2 && letters[i] == letters[placed.count] }
@@ -430,11 +442,12 @@ private struct PondRound: View {
     @Environment(\.roomScale) private var k
     @State private var tried: Set<String> = []
     @State private var found = false
+    @State private var asked = false
 
     var body: some View {
         let fish = min(size.width * 0.44, 230 * k, size.height * 0.34)
         VStack(spacing: 20 * k) {
-            RoundButton(icon: "ear", label: "Hear it again", size: 80 * k) { voice.say(clue) }
+            RoundButton(icon: "ear", label: "Hear it again", size: 80 * k) { voice.say(asked ? clue : question) }
             ZStack {
                 RoundedRectangle(cornerRadius: 60 * k).fill(Color(hex: "#a9c4ca"))
                     .overlay(RoundedRectangle(cornerRadius: 60 * k).stroke(Color(hex: "#d6c8a4"), lineWidth: 8 * k))
@@ -456,6 +469,7 @@ private struct PondRound: View {
                     }
                 }
                 .padding(.vertical, 16 * k)
+                .waits(for: $asked)
             }
             .frame(width: min(size.width, fish * 2 + 40 * k))
             .fixedSize(horizontal: false, vertical: true)
@@ -463,10 +477,11 @@ private struct PondRound: View {
         .animation(.easeInOut(duration: 0.4), value: tried)
         .animation(.easeInOut(duration: 0.5), value: found)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: found)
-        .onAppear { voice.say([.pause(0.4), .line(.catchFish)] + clue) }
+        .onAppear { voice.say([.pause(0.4)] + question) }
     }
 
     private var clue: [Voice.Part] { [.sound(round.target), .pause(0.2), .example(round.target)] }
+    private var question: [Voice.Part] { [.line(.catchFish)] + clue + [.then { asked = true }] }
 
     private func choose(_ option: String) {
         if option == round.target {
@@ -475,7 +490,8 @@ private struct PondRound: View {
             answer(tried.isEmpty)
         } else {
             tried.insert(option)
-            voice.say([.line(.thatSays), .sound(option), .pause(0.5), .line(.catchFish)] + clue)
+            asked = false
+            voice.say([.line(.thatSays), .sound(option), .pause(0.5)] + question)
         }
     }
 }
@@ -579,11 +595,12 @@ private struct HuntRound: View {
     @Environment(\.roomScale) private var k
     @State private var tried: Set<Word> = []
     @State private var found = false
+    @State private var asked = false
 
     var body: some View {
         let cell = min(size.width / 2, 250 * k, size.height * 0.33)
         VStack(spacing: 24 * k) {
-            Button { voice.say(sounds) } label: {
+            Button { if asked { voice.say(sounds) } } label: {
                 Text(round.word.text)
                     .font(.reading(76 * k))
                     .foregroundStyle(Palette.ink)
@@ -615,11 +632,12 @@ private struct HuntRound: View {
                     .accessibilityIdentifier(option == round.word ? "Right thing" : "Other thing")
                 }
             }
+            .waits(for: $asked)
         }
         .animation(.easeInOut(duration: 0.4), value: tried)
         .animation(.easeInOut(duration: 0.6), value: found)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: found)
-        .onAppear { voice.say(.pause(0.4), .line(.hunt)) }
+        .onAppear { voice.say(.pause(0.4), .line(.hunt), .then { asked = true }) }
     }
 
     private var sounds: [Voice.Part] { round.word.graphemes.map { .sound($0) } }
@@ -643,6 +661,7 @@ private struct KeepView: View {
     let width: CGFloat
     let choose: (Word) -> Void
     @EnvironmentObject private var voice: Voice
+    @State private var asked = false
     @Environment(\.roomScale) private var k
 
     var body: some View {
@@ -661,6 +680,7 @@ private struct KeepView: View {
                 .accessibilityIdentifier("Keep")
             }
         }
-        .onAppear { voice.say(.pause(0.4), .line(.keep)) }
+        .waits(for: $asked)
+        .onAppear { voice.say(.pause(0.4), .line(.keep), .then { asked = true }) }
     }
 }

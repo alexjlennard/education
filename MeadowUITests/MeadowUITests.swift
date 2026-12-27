@@ -30,6 +30,13 @@ final class MeadowUITests: XCTestCase {
             forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: to), withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
+    /// Choices wait for the question, so the tests do too.
+    private func pick(_ button: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let ready = expectation(for: NSPredicate(format: "exists == true AND isEnabled == true"), evaluatedWith: button)
+        XCTAssertEqual(XCTWaiter().wait(for: [ready], timeout: 25), .completed, file: file, line: line)
+        button.tap()
+    }
+
     private var heardAWord = false
 
     /// Answers whatever is on screen until the watering can appears.
@@ -39,17 +46,17 @@ final class MeadowUITests: XCTestCase {
             guard app.buttons["Leave"].exists else { return }
             if app.buttons["Seed 2"].exists {
                 snap("02-seed")
-                app.buttons["Seed 2"].tap()
+                pick(app.buttons["Seed 2"])
             } else if app.buttons["Letter"].exists {
                 snap("03-meet")
             } else if element("Trace").exists {
                 trace()
             } else if app.buttons["Right tile"].exists {
                 snap(app.buttons["Hear it again"].frame.height > 170 ? "06-first-sound" : "05-find")
-                app.buttons["Right tile"].tap()
+                pick(app.buttons["Right tile"])
             } else if app.buttons["Right picture"].exists {
                 snap("08-match")
-                app.buttons["Right picture"].tap()
+                pick(app.buttons["Right picture"])
             } else if element("Sound tiles").exists {
                 snap("06-slide-hint")
                 drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
@@ -57,16 +64,16 @@ final class MeadowUITests: XCTestCase {
                 // The first time, wait for the word to be said without the ear being tapped.
                 if heardAWord { app.buttons["Hear the word"].tap() }
                 heardAWord = true
-                XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 12))
+                XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
                 snap("07-blend")
             } else if app.buttons["Picture"].exists {
                 snap("11-page-covered")
-                app.buttons["Picture"].tap()
+                pick(app.buttons["Picture"])
                 snap("12-page-open")
             } else if app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'Tray '")).firstMatch.exists {
                 build()
             }
-            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
             app.buttons["Next"].tap()
         }
     }
@@ -100,14 +107,14 @@ final class MeadowUITests: XCTestCase {
     }
 
     private func water(_ name: String) {
-        XCTAssertTrue(element("Plant").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("Plant").waitForExistence(timeout: 25))
         snap("13-water")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).press(forDuration: 5)
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 25))
         Thread.sleep(forTimeInterval: 5)
         snap(name)
         app.buttons["All done"].tap()
-        XCTAssertTrue(element("Grown-ups").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("Grown-ups").waitForExistence(timeout: 25))
     }
 
     func testFirstVisitGrowsThePlant() {
@@ -129,7 +136,7 @@ final class MeadowUITests: XCTestCase {
         launch("-grown", "8", "-visit", "8,2")
         playVisit()
         water("16-bloom-and-visitor")
-        XCTAssertTrue(element("Visitor hen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("Visitor hen").waitForExistence(timeout: 25))
         snap("17-home-with-hen")
     }
 
@@ -149,6 +156,47 @@ final class MeadowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Leave"].waitForExistence(timeout: 10))
     }
 
+    func testChoicesWaitForTheQuestion() {
+        launch("-visit", "6,1")
+        XCTAssertTrue(app.buttons["Right tile"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Right tile"].isEnabled)
+        snap("60-choices-wait")
+        pick(app.buttons["Right tile"])
+        XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5))
+    }
+
+    func testStoryOpensWhenSheReadsIt() {
+        launch("-visit", "8,2", "-pretend-reading")
+        var listened = false
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.8)
+            if app.buttons["Picture"].exists {
+                XCTAssertTrue(element("Listening").waitForExistence(timeout: 25))
+                snap("62-listening-to-a-line")
+                // Nobody taps the picture: reading the line opens it.
+                XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
+                snap("63-line-read")
+                listened = true
+                break
+            } else if element("Sound tiles").exists {
+                drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
+                XCTAssertTrue(element("Listening").waitForExistence(timeout: 10))
+                snap("61-listening-to-a-word")
+            } else if app.buttons["Right picture"].exists {
+                pick(app.buttons["Right picture"])
+            }
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
+            app.buttons["Next"].tap()
+        }
+        XCTAssertTrue(listened)
+    }
+
+    func testPlantsInTheBreeze() {
+        launch("-grown", "8", "-visit", "8,1", "-moment", "21")
+        XCTAssertTrue(app.buttons["Right tile"].waitForExistence(timeout: 10))
+        snap("64-plant-in-breeze")
+    }
+
     func testMeadowThroughTheDay() {
         launch("-grown", "13")
         snap("18-meadow-day")
@@ -164,7 +212,7 @@ final class MeadowUITests: XCTestCase {
 
     func testHelloThenListeningWithTheRobin() {
         launch("-listened", "0", "-ask")
-        XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 25))
         app.textFields["First name"].tap()
         app.typeText("Molly")
         snap("30-hello")
@@ -174,76 +222,76 @@ final class MeadowUITests: XCTestCase {
         for _ in 0..<8 {
             Thread.sleep(forTimeInterval: 0.6)
             if app.buttons["Drum"].exists {
-                while !app.buttons["Next"].exists { app.buttons["Drum"].tap() }
+                while !app.buttons["Next"].exists { pick(app.buttons["Drum"]) }
                 snap("32-drum")
             } else if app.buttons["Right picture"].exists {
                 snap("33-first-sound-by-ear")
-                app.buttons["Right picture"].tap()
+                pick(app.buttons["Right picture"])
             } else {
                 break
             }
-            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
             app.buttons["Next"].tap()
         }
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 25))
         snap("34-blossom")
         app.buttons["All done"].tap()
-        XCTAssertTrue(app.buttons["Robin"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Robin"].waitForExistence(timeout: 25))
         snap("35-home-one-blossom")
     }
 
     func testNameSign() {
         launch("-name", "Molly")
         app.buttons["Name sign"].tap()
-        XCTAssertTrue(app.buttons["Name letter"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Name letter"].waitForExistence(timeout: 25))
         snap("36-name-sounds")
         while app.buttons["Name letter"].exists {
             app.buttons["Name letter"].tap()
             Thread.sleep(forTimeInterval: 0.6)
         }
         snap("37-name-build")
-        for letter in ["M", "o", "ll", "y"] { app.buttons["Name tile \(letter)"].tap() }
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+        for letter in ["M", "o", "ll", "y"] { pick(app.buttons["Name tile \(letter)"]) }
+        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 25))
         snap("38-name-done")
         app.buttons["All done"].tap()
-        XCTAssertTrue(app.buttons["Name sign"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Name sign"].waitForExistence(timeout: 25))
         snap("39-home-name-sign")
     }
 
     func testPond() {
         launch("-grown", "9", "-busy")
-        XCTAssertTrue(app.buttons["Pond"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pond"].waitForExistence(timeout: 25))
         snap("40-home-pond")
         app.buttons["Pond"].tap()
         while app.buttons["Right fish"].waitForExistence(timeout: 3) {
             snap("41-pond")
-            app.buttons["Right fish"].tap()
-            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5))
+            pick(app.buttons["Right fish"])
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
             snap("42-pond-caught")
             app.buttons["Next"].tap()
         }
-        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 25))
         snap("43-water-lily")
         app.buttons["All done"].tap()
-        XCTAssertTrue(app.buttons["Pond"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pond"].waitForExistence(timeout: 25))
     }
 
     func testWordHuntKeepsAThing() {
         launch("-grown", "4", "-busy", "-name", "Molly")
-        XCTAssertTrue(app.buttons["Word hunt"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Word hunt"].waitForExistence(timeout: 25))
         snap("44-home-hunt")
         app.buttons["Word hunt"].tap()
         while app.buttons["Right thing"].waitForExistence(timeout: 3) {
             snap("45-hunt")
-            app.buttons["Right thing"].tap()
-            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 5))
+            pick(app.buttons["Right thing"])
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
             snap("46-hunt-found")
             app.buttons["Next"].tap()
         }
-        XCTAssertTrue(app.buttons["Keep"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Keep"].firstMatch.waitForExistence(timeout: 25))
         snap("47-keep")
-        app.buttons["Keep"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Spot 3"].waitForExistence(timeout: 5))
+        pick(app.buttons["Keep"].firstMatch)
+        XCTAssertTrue(app.buttons["Spot 3"].waitForExistence(timeout: 25))
         snap("48-choose-a-spot")
         app.buttons["Spot 3"].tap()
         XCTAssertFalse(app.buttons["Spot 3"].waitForExistence(timeout: 2))
@@ -253,7 +301,7 @@ final class MeadowUITests: XCTestCase {
     func testGrownUps() {
         launch("-grown", "3", "-busy", "-name", "Molly")
         element("Grown-ups").press(forDuration: 2.6)
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 25))
         snap("22-grown-ups")
         app.swipeUp()
         snap("23-grown-ups-more")

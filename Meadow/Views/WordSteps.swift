@@ -12,6 +12,8 @@ struct BlendView: View {
     @State private var touched: Set<Int> = []
     @State private var lifted = false
     @State private var revealed = false
+    @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var listener: Listener
 
     private var waiting: Bool { lifted && !revealed && touched.count == word.graphemes.count }
 
@@ -54,13 +56,23 @@ struct BlendView: View {
             RoundButton(icon: "ear", label: "Hear the word", filled: !revealed, size: 80 * k, action: reveal)
                 .opacity(touched.count == word.graphemes.count ? 1 : 0)
                 .disabled(touched.count != word.graphemes.count)
+            if listener.isOn { ListeningEar() }
         }
         .animation(.easeInOut(duration: 0.4), value: revealed)
         .animation(.easeInOut(duration: 0.25), value: touched)
         .onAppear { voice.say(.pause(0.4), .line(.blend)) }
         .task(id: waiting) {
-            guard waiting, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
-            reveal()
+            guard waiting else { return }
+            guard listener.isOn else {
+                if (try? await Task.sleep(for: .seconds(4))) != nil { reveal() }
+                return
+            }
+            // Let the last letter finish, then it's her turn to say the word.
+            guard (try? await Task.sleep(for: .seconds(0.7))) != nil else { return }
+            let result = await listener.hear(word.text, for: 8)
+            guard !Task.isCancelled, !revealed else { return }
+            if result.match == .exact { store.progress.readAloud[word.text, default: 0] += 1 }
+            reveal(after: result.match == .none ? result.recording : nil)
         }
     }
 
@@ -71,9 +83,12 @@ struct BlendView: View {
         voice.say(.sound(word.graphemes[i]))
     }
 
-    private func reveal() {
+    private func reveal() { reveal(after: nil) }
+
+    /// If the app wasn't sure what she said, she hears herself and then the word.
+    private func reveal(after recording: URL?) {
         revealed = true
-        voice.say(.text(word.text))
+        voice.say((recording.map { [.hers($0), .pause(0.35)] } ?? []) + [.text(word.text)])
         done()
     }
 }
@@ -108,6 +123,7 @@ struct BuildView: View {
     @Environment(\.roomScale) private var k
     @State private var used: [Int] = []
     @State private var misses = 0
+    @State private var asked = false
 
     private var complete: Bool { used.count == word.graphemes.count }
 
@@ -119,7 +135,7 @@ struct BuildView: View {
                 if complete, !word.picture.isEmpty {
                     Art(word.picture).transition(.opacity)
                 } else {
-                    RoundButton(icon: "ear", label: "Hear it again", size: 88 * k) { voice.say(.text(word.text)) }
+                    RoundButton(icon: "ear", label: "Hear it again", size: 88 * k) { voice.say(asked ? [.text(word.text)] : question) }
                 }
             }
             .frame(height: 110 * k)
@@ -147,10 +163,13 @@ struct BuildView: View {
                 }
             }
             .frame(maxWidth: 380 * k)
+            .waits(for: $asked)
         }
         .animation(.easeInOut(duration: 0.3), value: used)
-        .onAppear { voice.say(.pause(0.4), .line(.build), .pause(0.2), .text(word.text)) }
+        .onAppear { voice.say([.pause(0.4)] + question) }
     }
+
+    private var question: [Voice.Part] { [.line(.build), .pause(0.2), .text(word.text), .then { asked = true }] }
 
     /// After two misses the right letter gets a soft tint.
     private func hint(_ i: Int) -> Bool {
@@ -213,11 +232,13 @@ struct MatchView: View {
     @Environment(\.roomScale) private var k
     @State private var tried: Set<Word> = []
     @State private var found = false
+    @State private var asked = false
 
     var body: some View {
         let card = min(150 * k, (width - 32) / 3)
         VStack(spacing: 48 * k) {
             Button {
+                guard asked else { return }
                 voice.say(word.graphemes.map { .sound($0) })
             } label: {
                 Text(word.text)
@@ -242,11 +263,12 @@ struct MatchView: View {
                     .accessibilityIdentifier(option == word ? "Right picture" : "Other picture")
                 }
             }
+            .waits(for: $asked)
         }
         .animation(.easeInOut(duration: 0.4), value: tried)
         .animation(.easeInOut(duration: 0.4), value: found)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: found)
-        .onAppear { voice.say(.pause(0.4), .line(.match)) }
+        .onAppear { voice.say(.pause(0.4), .line(.match), .then { asked = true }) }
     }
 
     private func choose(_ option: Word) {
@@ -307,6 +329,8 @@ struct SceneView: View {
 }
 
 /// One line of a story. Leaves cover the picture until she has read it.
+/// When the app may listen, each word turns green as it hears her read it, and
+/// the leaves open by themselves when she reaches the end.
 struct PageView: View {
     let page: Page
     let hearts: Set<String>
@@ -314,45 +338,82 @@ struct PageView: View {
     @EnvironmentObject private var voice: Voice
     @Environment(\.roomScale) private var k
     @State private var opened = false
+    @State private var asked = false
+    @State private var read: Set<Int> = []
+    @State private var turn: Task<Void, Never>?
+    @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var listener: Listener
+
+    private var words: [String] { page.text.split(separator: " ").map(String.init) }
 
     var body: some View {
         VStack(spacing: 28 * k) {
-            Button {
-                if !opened { voice.play(.leaves) }
-                opened = true
-                voice.say(.pause(0.5), .text(page.text))
-                done()
-            } label: {
+            Button(action: openLeaves) {
                 SceneView(scene: page.scene, isAlive: opened)
                     .overlay { LeafCurtain(opened: opened) }
                     .clipShape(RoundedRectangle(cornerRadius: 28 * k))
                     .overlay(RoundedRectangle(cornerRadius: 28 * k).stroke(Palette.card, lineWidth: 5 * k))
             }
             .buttonStyle(QuietPress())
+            .waits(for: $asked, dims: false)
             .frame(maxWidth: 480 * k)
             .accessibilityLabel(opened ? "Hear the page" : "Show the picture")
             .accessibilityIdentifier("Picture")
-            FlowLayout(spacing: 12 * k) {
-                let words = page.text.split(separator: " ").map(String.init)
+            FlowLayout(spacing: 6 * k) {
                 ForEach(words.indices, id: \.self) { i in
                     Button { help(words[i]) } label: {
                         Text(words[i]).font(.reading(42 * k)).foregroundStyle(Palette.ink)
+                            .padding(.horizontal, 5 * k)
+                            .background(RoundedRectangle(cornerRadius: 12 * k).fill(read.contains(i) ? Palette.sage : .clear))
                     }
                     .buttonStyle(QuietPress())
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            if listener.isOn { ListeningEar().offset(y: 100 * k) }
+        }
         .animation(.easeInOut(duration: 1.1), value: opened)
-        .onAppear { voice.say(.pause(0.4), .line(.readPage)) }
+        .animation(.easeInOut(duration: 0.3), value: read)
+        .onAppear { voice.say(.pause(0.4), .line(.readPage), .then { asked = true }) }
+        .onChange(of: asked) { listen() }
+        .onDisappear { turn?.cancel() }
+    }
+
+    private func openLeaves() {
+        turn?.cancel()
+        if !opened { voice.play(.leaves) }
+        opened = true
+        voice.say(.pause(0.5), .text(page.text))
+        done()
+    }
+
+    private func listen() {
+        guard listener.isOn, asked, !opened else { return }
+        turn?.cancel()
+        let line = words.map { $0.trimmingCharacters(in: .punctuationCharacters).lowercased() }
+        let before = read
+        turn = Task {
+            await listener.follow(line, for: 40) { found in
+                read = before.union(found)
+                // Short words are easily missed, so nearly all of them is enough.
+                return read.contains(line.count - 1) && Double(read.count) >= Double(line.count) * 0.7
+            }
+            guard !Task.isCancelled, !opened, read.contains(line.count - 1), Double(read.count) >= Double(line.count) * 0.7 else { return }
+            for i in read { store.progress.readAloud[line[i], default: 0] += 1 }
+            openLeaves()
+        }
     }
 
     /// Tapping a word sounds it out first, then says it.
     private func help(_ raw: String) {
+        guard asked else { return }
+        turn?.cancel()
         let word = raw.trimmingCharacters(in: .punctuationCharacters)
         if hearts.contains(word.lowercased()) {
-            voice.say(.text(word))
+            voice.say(.text(word), .then { listen() })
         } else {
-            voice.say(Curriculum.shared.split(word).map { .sound($0) } + [.pause(0.4), .text(word)])
+            voice.say(Curriculum.shared.split(word).map { .sound($0) } + [.pause(0.4), .text(word), .then { listen() }])
         }
     }
 }

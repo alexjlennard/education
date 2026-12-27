@@ -5,6 +5,7 @@ import SwiftUI
 struct MeadowApp: App {
     @StateObject private var store: ProgressStore
     @StateObject private var voice = Voice()
+    @StateObject private var listener = Listener()
 
     init() {
         Self.registerFont()
@@ -25,10 +26,15 @@ struct MeadowApp: App {
             RootView()
                 .environmentObject(store)
                 .environmentObject(voice)
+                .environmentObject(listener)
                 .preferredColorScheme(.light)
                 .tint(Palette.sageDeep)
                 .statusBarHidden()
-                .onAppear { voice.softSounds = store.progress.softSounds }
+                .onAppear {
+                    voice.softSounds = store.progress.softSounds
+                    listener.isOn = store.progress.listens
+                }
+                .onChange(of: store.progress.listens) { _, on in listener.isOn = on }
                 .onChange(of: store.progress.softSounds) { _, on in voice.softSounds = on }
         }
     }
@@ -41,7 +47,11 @@ struct MeadowApp: App {
         func value(_ flag: String) -> String? {
             args.firstIndex(of: flag).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
         }
-        if args.contains("-fresh") { store.progress.askedName = !args.contains("-ask") }
+        if args.contains("-fresh") {
+            store.progress.askedName = !args.contains("-ask")
+            store.progress.askedListening = !args.contains("-ask")
+        }
+        if args.contains("-pretend-reading") { store.progress.listens = true }
         if let name = value("-name") { store.progress.name = name }
         if let count = value("-listened").flatMap(Int.init) { store.progress.listened = count }
         if args.contains("-busy") {
@@ -92,8 +102,12 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.5), value: visit)
         .animation(.easeInOut(duration: 0.5), value: activity)
         .sheet(isPresented: Binding(
-            get: { !store.progress.askedName },
-            set: { if !$0 { store.progress.askedName = true } })) { HelloView() }
+            get: { !store.progress.askedName || !store.progress.askedListening },
+            set: {
+                guard !$0 else { return }
+                store.progress.askedName = true
+                store.progress.askedListening = true
+            })) { HelloView(asksName: !store.progress.askedName) }
     }
 
     @ViewBuilder

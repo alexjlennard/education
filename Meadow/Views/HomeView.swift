@@ -9,6 +9,8 @@ struct HomeView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
     @State private var showGrownUps = false
+    /// How far she has scrolled, in steps of 200 meadow units.
+    @State private var scrolled = 0
 
     private let curriculum = Curriculum.shared
     private let light = Daylight.now()
@@ -34,11 +36,12 @@ struct HomeView: View {
                                 .zIndex(650)
                             FoundThings(unit: unit).zIndex(2000)
                             ForEach(curriculum.lessons.indices, id: \.self) { i in
-                                spot(i, unit: unit, next: offered)
-                                if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i, light: light) }
+                                spot(i, unit: unit, next: offered, isInView: isInView(Plant.all[i].spot.x, width: geo.size.width / unit))
+                                if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i, light: light, isInView: isInView(Plant.all[i].spot.visitor.x, width: geo.size.width / unit)) }
                             }
                         }
                         .frame(width: 2600 * unit, height: geo.size.height)
+                        .onGeometryChange(for: Int.self) { Int(-$0.frame(in: .global).minX / unit / 200) } action: { scrolled = $0 }
                     }
                     .onAppear {
                         let mark = listening != nil ? 0 : next?.lesson ?? curriculum.lessons.count - 1
@@ -89,7 +92,11 @@ struct HomeView: View {
         .accessibilityHidden(true)
     }
 
-    private func spot(_ i: Int, unit: CGFloat, next: Visit?) -> some View {
+    private func isInView(_ x: Double, width: Double) -> Bool {
+        x > Double(scrolled) * 200 - 200 && x < Double(scrolled + 1) * 200 + width + 200
+    }
+
+    private func spot(_ i: Int, unit: CGFloat, next: Visit?, isInView: Bool) -> some View {
         let plant = Plant.all[i]
         let done = store.progress.stagesDone(i)
         let isNext = next?.lesson == i
@@ -114,8 +121,10 @@ struct HomeView: View {
                 if isNext, done == 0 {
                     Seed(color: Palette.sageDeep).frame(width: height * 0.13, height: height * 0.18).offset(y: -height * 0.16)
                 }
-                PlantView(plant: plant, color: store.progress.seeds[i] ?? 0, growth: store.progress.growth(i, in: curriculum))
-                    .drift(.sway, seed: i)
+                Living(isInView: isInView) { time in
+                    PlantView(plant: plant, color: store.progress.seeds[i] ?? 0, growth: store.progress.growth(i, in: curriculum),
+                              time: time, seed: i)
+                }
             }
             .frame(width: height * 200 / 240, height: height)
             // Plants stand close together, so only the middle of each one takes taps.

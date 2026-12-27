@@ -142,8 +142,45 @@ struct Drift: ViewModifier {
 }
 
 extension View {
+    /// Choices wait, a little paler, until the question has been asked. If the
+    /// voice is cut off, by a phone call for example, they open after a while.
+    func waits(for asked: Binding<Bool>, dims: Bool = true) -> some View {
+        disabled(!asked.wrappedValue)
+            .opacity(asked.wrappedValue || !dims ? 1 : 0.5)
+            .animation(.easeInOut(duration: 0.4), value: asked.wrappedValue)
+            .task(id: asked.wrappedValue) {
+                guard !asked.wrappedValue, (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+                asked.wrappedValue = true
+            }
+    }
+
     /// Lets a tap that lands just outside still count.
     func easyToTap(_ margin: CGFloat) -> some View { padding(margin).contentShape(Rectangle()) }
 
     func drift(_ kind: Drift.Kind, seed: Int = 0) -> some View { modifier(Drift(kind: kind, seed: seed)) }
+}
+
+/// Shows that the app is listening. The ring swells with her voice.
+struct ListeningEar: View {
+    @EnvironmentObject private var listener: Listener
+    @Environment(\.roomScale) private var k
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Palette.sage.opacity(0.55))
+                .frame(width: 58 * k, height: 58 * k)
+                .scaleEffect(1 + 0.6 * listener.level)
+            Circle().fill(Palette.sageDeep).frame(width: 58 * k, height: 58 * k)
+            Image(systemName: "mic").font(.system(size: 24 * k, weight: .medium)).foregroundStyle(Palette.card)
+        }
+        .frame(height: 96 * k)
+        .opacity(listener.isListening ? 1 : 0)
+        .animation(.easeOut(duration: 0.12), value: listener.level)
+        .animation(.easeInOut(duration: 0.3), value: listener.isListening)
+        .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityLabel(listener.isListening ? "Listening" : "")
+        .accessibilityHidden(!listener.isListening)
+        .accessibilityIdentifier("Listening")
+    }
 }

@@ -40,11 +40,15 @@ Everything here practises reading, and most of it rests after two goes a day.
 
 The listening words are in `Meadow/Resources/listening.json`.
 
+## When she reads aloud
+
+If a grown-up turns it on, Meadow listens when it asks her to say something. In stories each word turns green as she reads it, and the leaves open at the end of the line. Single letter sounds can't be judged reliably, so she hears her own voice next to the right sound instead. It never tells her she is wrong. Recognition runs on the device, and nothing she says is sent anywhere or kept.
+
 ## How it stays calm
 
 - No music, timers, scores, streaks, notifications, ads or network access.
 - A wrong answer says its own sound and fades. There is no buzzer.
-- Nothing moves on until she presses the arrow.
+- Choices wait until the question has been asked, and nothing moves on until she presses the arrow.
 - Animals stroll, hop, fly and swim one or two at a time, with long rests between, and some sleep at night.
 - Movement is slow, and follows the device's Reduce Motion setting. Grown-ups can turn it and the three soft sounds off.
 - The meadow follows the time of day. After two visits it rests until tomorrow. You can change the number.

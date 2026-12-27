@@ -47,6 +47,12 @@ struct GrownUpsView: View {
                             Text(words.joined(separator: "  ")).font(.reading(20)).foregroundStyle(Palette.inkSoft)
                         }
                     }
+                    if !progress.readAloud.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Heard reading aloud")
+                            Text(progress.readAloud.keys.sorted().joined(separator: "  ")).font(.reading(20)).foregroundStyle(Palette.inkSoft)
+                        }
+                    }
                 }
                 Section {
                     NavigationLink("Settings") { SettingsView() }
@@ -106,38 +112,53 @@ struct GrownUpsView: View {
     }
 }
 
-/// Asked once, the first time the app opens.
+/// Asked once. After an update it only asks what is new.
 struct HelloView: View {
+    let asksName: Bool
     @EnvironmentObject private var store: ProgressStore
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    @State private var listens = true
 
     var body: some View {
         NavigationStack {
             Form {
+                if asksName {
+                    Section {
+                        TextField("First name", text: $name)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                    } header: {
+                        Text("Who is learning to read?")
+                    } footer: {
+                        Text("Her name goes on a sign in the meadow, and she learns the sounds in it. It stays on this device.")
+                    }
+                }
                 Section {
-                    TextField("First name", text: $name)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
+                    Toggle("Listen when it's her turn to speak", isOn: $listens)
                 } header: {
-                    Text("Who is learning to read?")
+                    Text("Reading aloud")
                 } footer: {
-                    Text("Her name goes on a sign in the meadow, and she learns the sounds in it. It stays on this device.")
+                    Text("Meadow can listen when it asks her to say a sound, a word or a line of a story. It needs the microphone and speech recognition, so your device will ask you next. Nothing she says leaves this device or is kept.")
                 }
             }
             .navigationTitle("For a grown-up")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Skip") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        store.progress.name = name.trimmingCharacters(in: .whitespaces)
-                        dismiss()
-                    }
-                    .disabled(NameLetter.letters(in: name).isEmpty)
-                }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save) }
             }
+        }
+    }
+
+    private func save() {
+        let clean = name.trimmingCharacters(in: .whitespaces)
+        if !NameLetter.letters(in: clean).isEmpty { store.progress.name = clean }
+        guard listens else { return dismiss() }
+        Task {
+            store.progress.listens = await Listener.askPermission()
+            dismiss()
         }
     }
 }
@@ -146,8 +167,21 @@ struct SettingsView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
     @State private var confirmReset = false
+    @State private var microphoneDenied = false
 
     private let curriculum = Curriculum.shared
+
+    private var listens: Binding<Bool> {
+        Binding(get: { store.progress.listens }, set: { on in
+            store.progress.listens = on
+            guard on else { return }
+            Task {
+                let allowed = await Listener.askPermission()
+                store.progress.listens = allowed
+                microphoneDenied = !allowed
+            }
+        })
+    }
 
     var body: some View {
         Form {
@@ -176,6 +210,20 @@ struct SettingsView: View {
             } footer: {
                 Text("Knowing letter names isn't the same as knowing their sounds. If she can't read short words yet, start at lesson 1 with the listening games on. They only appear when starting at lesson 1.")
             }
+            Section {
+                Toggle("Listen when it's her turn", isOn: listens)
+            } header: {
+                Text("Reading aloud")
+            } footer: {
+                Text(store.progress.listens && !Listener.canRecognizeWords
+                    ? "Meadow can hear when she speaks, but it can't recognize words on this device. Check that Speech Recognition is on for Meadow in the Settings app."
+                    : "Meadow recognizes words and story lines she reads. It can't judge single letter sounds, so it plays her voice back next to the right sound. Nothing leaves this device.")
+            }
+            .alert("Meadow can't use the microphone", isPresented: $microphoneDenied) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("You can allow it in the Settings app, under Meadow.")
+            }
             Section("Comfort") {
                 Toggle("Soft sounds", isOn: $store.progress.softSounds)
                 Toggle("Gentle movement", isOn: $store.progress.gentleMovement)
@@ -203,6 +251,8 @@ struct SettingsView: View {
                 var fresh = ReadingProgress()
                 fresh.name = store.progress.name
                 fresh.askedName = true
+                fresh.listens = store.progress.listens
+                fresh.askedListening = true
                 store.progress = fresh
             }
         } message: {
