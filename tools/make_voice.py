@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Records everything Meadow says, ahead of time, with an AI voice.
+"""Records everything Meadow says, ahead of time, with an ElevenLabs voice.
 
 Writes Meadow/Resources/Voice/*.m4a and voice.json (what is said -> file name).
-Setup: pip install kokoro-onnx soundfile numpy, plus ffmpeg, plus the two model
-files from github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0).
-Run from the repository root:
-    python3 tools/make_voice.py kokoro-v1.0.onnx voices-v1.0.bin
+Needs numpy, ffmpeg and an ElevenLabs key, which is read from the environment
+and never saved. The app itself needs no key. Run from the repository root:
+    ELEVENLABS_API_KEY=... python3 tools/make_voice.py
 """
-import json, pathlib, re, subprocess, sys
+import json, os, pathlib, re, subprocess, urllib.request
 import numpy as np
 
-OUT=pathlib.Path("Meadow/Resources/Voice"); RATE=24000; VOICE="af_heart"
+OUT=pathlib.Path("Meadow/Resources/Voice"); RATE=24000
+VOICE="EXAVITQu4vr4xnSDxMaL"; MODEL="eleven_v4"  # Sarah
 LINES=["This letter says.","These letters say.","Now you say it.","Trace the letter, and help the vine grow.",
  "Which one says.","That one says.","What sound does this start with?","Slide your finger along. What's the word?",
  "Read the word. Then find its picture.","Let's build.","This word is.","We learn this one by heart.",
@@ -19,12 +19,12 @@ LINES=["This letter says.","These letters say.","Now you say it.","Trace the let
  "Your meadow is full. Tap any plant to read its story again.","Someone has come to live in your meadow.",
  "Welcome to your meadow. Tap the seed to begin."]
 # sound -> (phonemes to speak, how to cut the sound out of them)
-SOUNDS={"a":("ˈæ.","vowel"),"e":("ˈɛ.","vowel"),"i":("ˈɪ.","vowel"),"o":("ˈɑ.","vowel"),"u":("ˈʌ.","vowel"),
- "m":("mmm.","vowel"),"n":("nnn.","vowel"),"l":("hˈɪl.","tail"),"ng":("ɹˈɪŋ.","tail"),
- "s":("mˈɪs.","hiss"),"f":("ˈɔf.","hiss"),"sh":("wˈɪʃ.","hiss"),"th":("bˈæθ.","hiss"),"z":("bˈʌz.","buzz"),"v":("ɡˈɪv.","buzz"),
- "t":("hˈæt.","burst"),"p":("ˈʌp.","burst"),"k":("bˈæk.","burst"),"ch":("mˈʌʧ.","burst"),"x":("fˈɑks.","burst"),
- "h":("hˈʌ","breath"),"b":("bˈʌ","start"),"d":("dˈʌ","start"),"g":("ɡˈʌ","start"),"j":("ʤˈʌ","start"),
- "r":("ɹˈʌ","start"),"w":("wˈʌ","start"),"y":("jˈʌ","start"),"qu":("kwˈʌ","start")}
+SOUNDS={"a":("æ","whole"),"e":("ɛ","whole"),"i":("ɪ","whole"),"o":("ɑ","whole"),"u":("ʌ","whole"),
+ "m":("mmm","whole"),"n":("nnn","whole"),"ng":("ŋŋŋ","whole"),"l":("lː","whole"),
+ "s":("sss","whole"),"f":("fff","whole"),"sh":("ʃʃʃ","whole"),"th":("θθθ","whole"),"z":("zː","whole"),"v":("vvv","whole"),
+ "t":("hæt","burst"),"p":("ʌp","burst"),"k":("bæk","burst"),"ch":("mʌtʃ","burst"),"x":("ks","whole"),
+ "h":("h","whole"),"b":("bə","start"),"d":("də","start"),"g":("ɡə","start"),"j":("dʒə","start"),
+ "r":("ɹː","start"),"w":("wə","start"),"y":("jə","start"),"qu":("kwə","start")}
 
 def frames(a):
     h=RATE//100; level=[]; low=[]
@@ -32,15 +32,6 @@ def frames(a):
         w=a[i:i+2*h]*np.hanning(2*h); s=np.abs(np.fft.rfft(w))**2; f=np.fft.rfftfreq(2*h,1/RATE)
         level.append(10*np.log10(w.var()+1e-9)); low.append(s[f<1000].sum()/(s.sum()+1e-15))
     return np.array(level),np.array(low),h
-def lengthen(a,seconds):
-    """Overlaps copies of a steady sound to hold it for longer."""
-    n=int(seconds*RATE)
-    if len(a)>=n: return a[:n]
-    fade=min(len(a)//3,RATE//25); out=a.copy()
-    while len(out)<n:
-        r=np.linspace(0,np.pi/2,fade); mid=a[len(a)//6:-len(a)//6 or None] if len(a)>6*fade else a
-        out=np.concatenate([out[:-fade],out[-fade:]*np.cos(r)+mid[:fade]*np.sin(r),mid[fade:]])
-    return out[:n]
 def finish(a,rise=.012,fall=.05,peak=.13):
     a=a.astype(np.float64); r,f=int(rise*RATE),min(int(fall*RATE),len(a)//2)
     a[:r]*=np.linspace(0,1,r); a[-f:]*=np.linspace(1,0,f)**1.5
@@ -48,24 +39,20 @@ def finish(a,rise=.012,fall=.05,peak=.13):
     return np.clip(a,-.97,.97)
 def cut(a,how):
     v,low,h=frames(a); on=np.where(v>-48)[0]; first,last=on[0],on[-1]+1
-    if how=="vowel": return finish(a[first*h:min(last,first+48)*h],fall=.12)
-    if how=="tail": return finish(lengthen(a[(last-22)*h:(last-3)*h],.5),fall=.12)
-    if how in("hiss","buzz"):
-        i=last-1
-        while i>first and (low[i]<.6 or v[i]<-42): i-=1
-        return finish(lengthen(a[(i+(3 if how=="hiss" else -14))*h:(last-3)*h],.55),rise=.04,fall=.12)
+    if how=="whole":
+        on=np.where(v>v.max()-30)[0]
+        return finish(a[max(0,on[0]-1)*h:min(on[-1]+1,on[0]+90)*h],rise=.02,fall=.15)
+    high=v+10*np.log10(1.0001-low)  # how loud it is above the hum of the voice
     if how=="burst":
-        i=last-1
-        while i>first and v[i]>-46: i-=1
-        return finish(a[i*h:(last+3)*h],rise=.003)
-    if how=="breath":
-        i=first
-        while low[i]>.6 or v[i]>-26: i+=1
-        j=i
-        while low[j]<.6 and v[j]<-26: j+=1
-        return finish(lengthen(a[i*h:j*h],.32),rise=.04,fall=.1,peak=.08)
-    loud=np.where(v>-20)[0][0]
-    return finish(a[first*h:(loud+11)*h],fall=.07)
+        vowel=int(np.argmax(v)); gap=vowel+int(np.argmin(v[vowel:vowel+45]))
+        while gap>vowel and v[gap-1]<v[gap]+3: gap-=1
+        peak=gap+int(np.argmax(high[gap:gap+25])); i=peak
+        while i>vowel and high[i-1]>high[peak]-25: i-=1
+        j=peak
+        while j<len(v)-1 and v[j]>v[peak]-28: j+=1
+        return finish(a[max(0,i-1)*h:(j+1)*h],rise=.003,fall=.06)
+    opens=int(np.where(high>high.max()-14)[0][0])
+    return finish(a[first*h:(opens+12)*h],fall=.07)
 
 AT_END={"x","ng","ck","ff","ll","ss","zz"}
 def slug(t): return "v-"+re.sub(r"[^a-z]+","-",t.lower().replace("'","")).strip("-")
@@ -81,27 +68,35 @@ def what_is_said():
     for t in said: out.setdefault("I" if t=="i" else t,None)
     return list(out)
 # Said alone, these need spelling out to come out right.
-SPOKEN={"a":"ɐ","the":"ðə","to":"tˈuː","of":"ˈʌv","I":"ˈaɪ","has":"hˈæz","was":"wˈʌz","he":"hˈiː","she":"ʃˈiː","we":"wˈiː","is":"ˈɪz","as":"ˈæz","this":"ðˈɪs","us":"ˈʌs","am":"ˈæm"}
+SPOKEN={"a":"ə","the":"ðə","to":"tuː","of":"ʌv","I":"aɪ","has":"hæz","was":"wʌz","he":"hiː","she":"ʃiː","we":"wiː","is":"ɪz","as":"æz","this":"ðɪs","us":"ʌs","am":"æm","pot":"pɑt","vet":"vɛt"}
+# Every take comes out a little differently. These sounded clearest on a take other than the first.
+TAKES={"I nap in a cap.":2,"Can I nap on Dad?":2,
+ "I had a big quilt.":2,"A chick hops up to us.":2,"He can sing it in the bath.":2,"The king went to bed.":2,"tap":2,"pan":2,"kit":2,"sock":2,"I":2,"can":2,"had":2,"pats":2,"still":2,"like the end of fox":2,"Tap a tin.":3,"Mud on the rug!":3,"sit":3,"pig":3,"as in igloo":3,"owl":4,"/h":2}
+
+def speak(text,take=1):
+    ask=urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=pcm_{RATE}",
+        json.dumps({"text":text,"model_id":MODEL,"seed":take}).encode(),
+        {"xi-api-key":os.environ["ELEVENLABS_API_KEY"],"content-type":"application/json"})
+    with urllib.request.urlopen(ask,timeout=90) as r: a=np.frombuffer(r.read(),"<i2")/32768
+    return a*.6/np.abs(a).max()
+def script(t): return f"/{SPOKEN[t]}/" if t in SPOKEN else t if t[-1] in ".!?" else t+"."
+def trim(a):
+    v,_,h=frames(a); on=np.where(v>-50)[0]
+    return finish(a[max(0,on[0]-3)*h:(on[-1]+8)*h],.01,.06)
 
 def main():
-    from kokoro_onnx import Kokoro
-    import soundfile as sf
-    k=Kokoro(*sys.argv[1:3]); OUT.mkdir(parents=True,exist_ok=True); manifest={}
+    OUT.mkdir(parents=True,exist_ok=True); manifest={}
     # Existing recordings are kept, so delete one (or all) to record it again.
     def save(name,a):
-        sf.write("/tmp/voice.wav",a,RATE)
-        subprocess.run(["ffmpeg","-y","-loglevel","error","-i","/tmp/voice.wav","-c:a","aac","-b:a","56k",str(OUT/f"{name}.m4a")],check=True)
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","s16le","-ar",str(RATE),"-ac","1","-i","-",
+            "-c:a","aac","-b:a","64k",str(OUT/f"{name}.m4a")],input=(a*32767).astype("<i2").tobytes(),check=True)
     have=lambda name: (OUT/f"{name}.m4a").exists()
     for s,(ph,how) in SOUNDS.items():
-      if not have(f"v-sound-{s}"): save(f"v-sound-{s}",cut(k.create(ph,voice=VOICE,speed=.8,is_phonemes=True)[0],how))
+        if not have(f"v-sound-{s}"): save(f"v-sound-{s}",cut(speak(f"/{ph}/",TAKES.get("/"+s,1)),how))
     for t in what_is_said():
         name=slug(t); assert name not in manifest.values(),(t,name)
         manifest[t]=name
-        if have(name): continue
-        if t in SPOKEN: a,_=k.create(SPOKEN[t]+".",voice=VOICE,speed=.8,is_phonemes=True)
-        else: a,_=k.create(t if t[-1] in ".!?" else t+".",voice=VOICE,speed=.8 if " " not in t else .86,lang="en-us")
-        v,_,h=frames(a); on=np.where(v>-55)[0]; a=a[max(0,on[0]-3)*h:(on[-1]+8)*h]
-        save(name,finish(a,.01,.04))
+        if not have(name): save(name,trim(speak(script(t),TAKES.get(t,1))))
     for f in OUT.glob("*.m4a"):
         if f.stem not in manifest.values() and not f.stem.startswith("v-sound-"): f.unlink()
     json.dump(manifest,open("Meadow/Resources/voice.json","w"),ensure_ascii=False,indent=0)

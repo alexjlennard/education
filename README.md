@@ -42,6 +42,6 @@ Edit `tools/make_curriculum.py` and run `python3 tools/make_curriculum.py`. It r
 ## Change the art or the voice
 
 - Drawings: `tools/sprites.py` and `tools/make_art.py`. Letter strokes: `tools/make_strokes.py`.
-- Voice: `tools/make_voice.py` records every line ahead of time, so the app needs no account or connection. It uses [Kokoro](https://github.com/thewh1teagle/kokoro-onnx).
+- Voice: `tools/make_voice.py` records every line ahead of time with [ElevenLabs](https://elevenlabs.io), so the app itself needs no account, key or connection. Recording again needs an ElevenLabs key in `ELEVENLABS_API_KEY`, which must never be committed.
 
 Letter font: [Andika](https://software.sil.org/andika/) by SIL, under the Open Font License.
