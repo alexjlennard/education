@@ -82,9 +82,11 @@ final class MeadowUITests: XCTestCase {
             waitForNewStep()
             if i == 0 { snap("09-build") }
             for letter in word {
+                Thread.sleep(forTimeInterval: 0.6)
                 let tile = app.buttons.matching(identifier: "Tray \(letter)")
                     .allElementsBoundByIndex.first { $0.isEnabled }
-                XCTAssertNotNil(tile)
+                if tile == nil { snap("99-missing-\(letter)") }
+                XCTAssertNotNil(tile, "\(letter) in \(word); tray: \(app.buttons.allElementsBoundByIndex.map(\.identifier))")
                 tile?.tap()
             }
             if i == 0 { snap("10-build-done") }

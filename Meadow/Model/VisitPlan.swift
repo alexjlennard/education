@@ -21,7 +21,11 @@ struct VisitPlan {
         case .sounds:
             let new = lesson.graphemes
             let review = reviewGraphemes(before: visit.lesson, count: new.isEmpty ? 5 : 2, using: &rng)
-            var steps: [Step] = new.flatMap { [.meet($0), .trace($0)] }
+            let known = Set(curriculum.graphemes(before: visit.lesson).joined())
+            // Patterns made of letters she can already write, like "ck", aren't traced again.
+            var steps: [Step] = new.flatMap { g -> [Step] in
+                g.count > 1 && known.isSuperset(of: g) ? [.meet(g)] : [.meet(g), .trace(g)]
+            }
             steps += (new + review + new.shuffled(using: &rng)).map { find($0, lesson: visit.lesson, using: &rng) }
             return steps
         case .words:

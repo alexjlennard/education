@@ -119,7 +119,7 @@ struct BuildView: View {
     }
 
     private func place(_ i: Int) {
-        guard !complete else { return }
+        guard !complete, !used.contains(i) else { return }
         let wanted = word.graphemes[used.count]
         guard tray[i] == wanted else {
             misses += 1
