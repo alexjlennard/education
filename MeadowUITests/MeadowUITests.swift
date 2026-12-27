@@ -133,6 +133,25 @@ final class MeadowUITests: XCTestCase {
         water("14-grew-words")
     }
 
+    func testPracticeBeforeNewSounds() {
+        launch("-grown", "1", "-shaky")
+        XCTAssertTrue(app.buttons["Next lesson"].waitForExistence(timeout: 25))
+        XCTAssertTrue(app.buttons["Next lesson"].label.hasPrefix("Practice"))
+        snap("65-home-thirsty-plant")
+        element("Grown-ups").press(forDuration: 2.6)
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 25))
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Move on to new sounds"].waitForExistence(timeout: 10))
+        snap("66-practising-first")
+        app.buttons["Done"].tap()
+        app.buttons["Next lesson"].tap()
+        XCTAssertTrue(app.buttons["Letter"].waitForExistence(timeout: 25))
+        snap("67-practice-visit")
+        playVisit()
+        water("68-perked-up")
+        XCTAssertEqual(app.buttons["Next lesson"].label, "Next lesson")
+    }
+
     func testStoryVisitBringsAnAnimal() {
         launch("-grown", "8", "-visit", "8,2")
         playVisit()

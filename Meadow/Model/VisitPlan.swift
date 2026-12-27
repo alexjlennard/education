@@ -21,6 +21,7 @@ struct VisitPlan {
     func steps<R: RandomNumberGenerator>(for visit: Visit, using rng: inout R) -> [Step] {
         let i = visit.lesson
         let lesson = curriculum.lessons[i]
+        if visit.isPractice { return practice(after: i, using: &rng) }
         switch visit.stage {
         case .sounds:
             let new = lesson.graphemes
@@ -34,7 +35,7 @@ struct VisitPlan {
             steps += starts(lesson: i, preferring: new, using: &rng)
             return (progress.seeds[i] == nil ? [.seed] : []) + steps
         case .words:
-            let review = reviewGraphemes(before: i + 1, count: 1, using: &rng)
+            let review = reviewGraphemes(before: i + 1, count: 2, using: &rng)
             let pictured = lesson.words.filter { !$0.picture.isEmpty }
             let builds = lesson.words.count > 4 ? Array(lesson.words.suffix(2)) : Array(lesson.words.prefix(2))
             return review.map { find($0, lesson: i, using: &rng) }
@@ -45,20 +46,40 @@ struct VisitPlan {
         case .story:
             let warmUp = lesson.words.shuffled(using: &rng)
             let pictured = warmUp.filter { !$0.picture.isEmpty }
+            let unsure = lesson.graphemes.filter { !progress.isSolid($0) }.prefix(2)
             return warmUp.prefix(1).map { .blend($0) }
+                + unsure.map { find($0, lesson: i, using: &rng) }
                 + pictured.prefix(1).compactMap { match($0, lesson: i, using: &rng) }
                 + lesson.heartWords.map { .heart($0) }
                 + lesson.pages.map { .page($0) }
         }
     }
 
-    /// Letters she has missed come first, then a random mix of older ones.
+    /// Hears up to three shaky sounds again, then picks each one out twice with
+    /// something different in between.
+    private func practice<R: RandomNumberGenerator>(after i: Int, using rng: inout R) -> [Step] {
+        let shaky = Array(progress.shakySounds(before: i + 1, in: curriculum).prefix(3))
+        let words = curriculum.lessons.prefix(i + 1).flatMap(\.words).shuffled(using: &rng)
+        var steps: [Step] = shaky.map { .meet($0) }
+        steps += shaky.shuffled(using: &rng).map { find($0, lesson: i, using: &rng) }
+        steps += shaky.prefix(1).filter { $0.count == 1 }.map { .trace($0) }
+        let named = curriculum.pictureWords(through: i).contains { shaky.contains($0.graphemes[0]) }
+        steps += named ? starts(lesson: i, preferring: shaky, using: &rng) : shaky.prefix(1).map { find($0, lesson: i, using: &rng) }
+        steps += shaky.shuffled(using: &rng).map { find($0, lesson: i, using: &rng) }
+        // She ends by using a sound she has just practised.
+        steps += words.filter { !Set($0.graphemes).isDisjoint(with: shaky) }.prefix(1).map { .blend($0) }
+        return steps
+    }
+
+    /// Letters she has missed come first, then any that aren't solid, then a mix.
     func reviewGraphemes<R: RandomNumberGenerator>(before lesson: Int, count: Int, using rng: inout R) -> [String] {
         let taught = curriculum.graphemes(before: lesson).shuffled(using: &rng)
         let ranked = taught.enumerated().sorted {
             let a = progress.needsPractice[$0.element] ?? 0
             let b = progress.needsPractice[$1.element] ?? 0
-            return a != b ? a > b : $0.offset < $1.offset
+            if a != b { return a > b }
+            let solid = (progress.isSolid($0.element), progress.isSolid($1.element))
+            return solid.0 != solid.1 ? solid.1 : $0.offset < $1.offset
         }
         return ranked.prefix(count).map(\.element)
     }

@@ -31,6 +31,15 @@ struct GrownUpsView: View {
                 } footer: {
                     Text("Tap a sound to hear it. Green means right the first time in at least four of the last five tries. Outlined means still learning.")
                 }
+                if let next = progress.nextVisit(in: curriculum), next.isPractice {
+                    Section {
+                        Button("Move on to new sounds") { store.progress.movedOnTo = next.lesson + 1 }
+                    } header: {
+                        Text("Practising first")
+                    } footer: {
+                        Text("Meadow is holding back new sounds until these are solid: \(progress.shakySounds(before: next.lesson + 1, in: curriculum).joined(separator: ", ")). They're solid once she gets each one right the first time in three of her last five tries. You can move on sooner if you hear her say them easily.")
+                    }
+                }
                 Section("Listening") {
                     ForEach([ListeningGames.Kind.first, .rhyme, .slow], id: \.self) { kind in
                         LabeledContent(title(of: kind), value: summary(progress.listening[kind.rawValue]))
@@ -103,6 +112,9 @@ struct GrownUpsView: View {
     private func next(_ progress: ReadingProgress) -> String {
         if let visit = progress.nextListening(in: curriculum) { return "Listening game \(visit + 1) of \(ListeningGames.visits.count)" }
         guard let visit = progress.nextVisit(in: curriculum) else { return "Every lesson is done" }
+        if visit.isPractice {
+            return "Practice: " + progress.shakySounds(before: visit.lesson + 1, in: curriculum).prefix(3).joined(separator: ", ")
+        }
         let lesson = curriculum.lessons[visit.lesson]
         switch visit.stage {
         case .sounds: return lesson.graphemes.isEmpty ? "Review" : "Sounds: " + lesson.graphemes.joined(separator: ", ")

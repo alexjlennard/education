@@ -30,6 +30,8 @@ With a free Apple ID the app stops opening after 7 days, and you press Run again
 
 Every answer grows the plant a little, and at the end she waters it. When a plant is fully grown, an animal moves into the meadow. Tapping a plant reads its story again. Letters she misses come back in later visits.
 
+**New sounds wait until the last ones are solid.** If a sound from the last two lessons isn't yet right in three of her last five first tries, a grown plant gets thirsty and she does a short practice visit before the next lesson opens. The grown-ups page says which sounds it is waiting for, and has a button to move on anyway.
+
 ## What else is in the meadow
 
 Everything here practises reading, and most of it rests after two goes a day.

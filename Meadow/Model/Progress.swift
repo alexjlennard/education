@@ -3,6 +3,8 @@ import Foundation
 struct Visit: Hashable {
     let lesson: Int
     let stage: Stage
+    /// Goes back over sounds that aren't solid, on a plant that is already grown.
+    var isPractice = false
 }
 
 struct ReadingProgress: Codable, Equatable {
@@ -44,6 +46,8 @@ struct ReadingProgress: Codable, Equatable {
     var visits: [String: Int] = [:]
     var playDay = ""
     var plays: [String: Int] = [:]
+    /// The lesson a grown-up chose to open before the sounds ahead of it were solid.
+    var movedOnTo: Int?
 
     init() {}
 
@@ -75,6 +79,7 @@ struct ReadingProgress: Codable, Equatable {
         visits = try saved.decodeIfPresent([String: Int].self, forKey: .visits) ?? visits
         playDay = try saved.decodeIfPresent(String.self, forKey: .playDay) ?? playDay
         plays = try saved.decodeIfPresent([String: Int].self, forKey: .plays) ?? plays
+        movedOnTo = try saved.decodeIfPresent(Int.self, forKey: .movedOnTo)
     }
 
     func stagesDone(_ lesson: Int) -> Int { finished[lesson] ?? 0 }
@@ -90,9 +95,34 @@ struct ReadingProgress: Codable, Equatable {
 
     func nextVisit(in curriculum: Curriculum) -> Visit? {
         for i in curriculum.lessons.indices where i >= startLesson && !isComplete(i, in: curriculum) {
-            return Visit(lesson: i, stage: curriculum.lessons[i].stages[stagesDone(i)])
+            let stage = curriculum.lessons[i].stages[stagesDone(i)]
+            if stage == .sounds, movedOnTo != i, !curriculum.lessons[i].graphemes.isEmpty,
+               !shakySounds(before: i, in: curriculum).isEmpty {
+                return Visit(lesson: i - 1, stage: .sounds, isPractice: true)
+            }
+            return Visit(lesson: i, stage: stage)
         }
         return nil
+    }
+
+    /// Solid means right the first time in three of the last five tries, the latest
+    /// one included. It is easier to reach than the green on the grown-ups page,
+    /// so a careful child isn't kept waiting.
+    func isSolid(_ grapheme: String) -> Bool {
+        let recent = tries[grapheme] ?? []
+        return recent.last == true && recent.filter { $0 }.count >= 3
+    }
+
+    /// Sounds from the last two lessons that aren't solid yet, weakest first. New
+    /// sounds wait for them. Older ones come back in ordinary visits.
+    func shakySounds(before lesson: Int, in curriculum: Curriculum) -> [String] {
+        let recent = max(startLesson, lesson - 2)..<max(startLesson, lesson)
+        func right(_ g: String) -> Int { (tries[g] ?? []).filter { $0 }.count }
+        return recent.flatMap { curriculum.lessons[$0].graphemes }
+            .filter { !isSolid($0) }
+            .enumerated()
+            .sorted { (right($0.element), $0.offset) < (right($1.element), $1.offset) }
+            .map(\.element)
     }
 
     func isRestingToday(_ day: String) -> Bool {
@@ -100,6 +130,7 @@ struct ReadingProgress: Codable, Equatable {
     }
 
     mutating func finish(_ visit: Visit, on day: String) {
+        if visit.isPractice { return countVisit(on: day) }
         // Rereading an old story doesn't use up today's visits.
         guard visit.stage.rawValue >= stagesDone(visit.lesson) else { return }
         finished[visit.lesson] = visit.stage.rawValue + 1

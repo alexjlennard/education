@@ -52,6 +52,10 @@ final class MeadowTests: XCTestCase {
         var progress = ReadingProgress()
         var visits = 0
         while let visit = progress.nextVisit(in: curriculum) {
+            XCTAssertFalse(visit.isPractice)
+            for g in curriculum.lessons[visit.lesson].graphemes {
+                for _ in 0..<3 { progress.recordAnswer(g, firstTry: true) }
+            }
             progress.finish(visit, on: "day")
             visits += 1
             XCTAssertLessThan(visits, 100)
@@ -81,6 +85,58 @@ final class MeadowTests: XCTestCase {
         progress.recordAnswer("p", firstTry: true)
         progress.recordAnswer("p", firstTry: true)
         XCTAssertNil(progress.needsPractice["p"])
+    }
+
+    func testNewSoundsWaitUntilTheLastOnesAreSolid() {
+        var progress = ReadingProgress()
+        progress.finished = [0: 2]
+        let practice = Visit(lesson: 0, stage: .sounds, isPractice: true)
+        XCTAssertEqual(progress.nextVisit(in: curriculum), practice)
+        var rng = SystemRandomNumberGenerator()
+        var visits = 0
+        while let visit = progress.nextVisit(in: curriculum), visit.isPractice {
+            let steps = VisitPlan(curriculum: curriculum, progress: progress).steps(for: visit, using: &rng)
+            XCTAssertLessThanOrEqual(steps.count, 12)
+            for case .find(let target, _) in steps { progress.recordAnswer(target, firstTry: true) }
+            for case .starts(let word, _) in steps { progress.recordAnswer(word.graphemes[0], firstTry: true) }
+            progress.finish(visit, on: "day \(visits)")
+            visits += 1
+            XCTAssertLessThan(visits, 5)
+        }
+        // Practice never changes what is finished, and it counts toward the day.
+        XCTAssertEqual(progress.finished, [0: 2])
+        XCTAssertEqual(progress.visits.count, visits)
+        XCTAssertEqual(progress.nextVisit(in: curriculum), Visit(lesson: 1, stage: .sounds))
+
+        // One slip on a new sound brings practice back, unless a grown-up moves on.
+        progress.recordAnswer("t", firstTry: false)
+        XCTAssertEqual(progress.shakySounds(before: 1, in: curriculum), ["t"])
+        XCTAssertEqual(progress.nextVisit(in: curriculum), practice)
+        progress.movedOnTo = 1
+        XCTAssertEqual(progress.nextVisit(in: curriculum), Visit(lesson: 1, stage: .sounds))
+    }
+
+    /// A child who gets everything right should go straight through.
+    func testACarefulChildIsRarelyHeldBack() {
+        var rng = SystemRandomNumberGenerator()
+        var held = 0
+        for _ in 0..<20 {
+            var progress = ReadingProgress()
+            while let visit = progress.nextVisit(in: curriculum) {
+                if visit.isPractice { held += 1 }
+                for step in VisitPlan(curriculum: curriculum, progress: progress).steps(for: visit, using: &rng) {
+                    switch step {
+                    case .find(let target, _): progress.recordAnswer(target, firstTry: true)
+                    case .starts(let word, _): progress.recordAnswer(word.graphemes[0], firstTry: true)
+                    case .build(let word, _): word.graphemes.forEach { progress.recordAnswer($0, firstTry: true) }
+                    default: break
+                    }
+                }
+                progress.finish(visit, on: "day")
+                if held > 100 { return XCTFail("Held back too often") }
+            }
+        }
+        XCTAssertLessThan(held, 40)
     }
 
     func testStartLessonSkipsAhead() {
@@ -248,7 +304,8 @@ final class MeadowTests: XCTestCase {
         for done in [0, 1, 3] {
             for lesson in 0..<done { progress.finished[lesson] = 2 }
             for skip in 0..<20 {
-                XCTAssertFalse(OffScreenIdea.today(for: progress, skipping: skip).text(for: progress).contains("*"))
+                let text = OffScreenIdea.today(for: progress, skipping: skip).text(for: progress)
+                XCTAssertFalse(text.contains("*") || text.contains("#"))
             }
         }
     }

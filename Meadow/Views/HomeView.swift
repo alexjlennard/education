@@ -123,7 +123,7 @@ struct HomeView: View {
                 }
                 Living(isInView: isInView) { time in
                     PlantView(plant: plant, color: store.progress.seeds[i] ?? 0, growth: store.progress.growth(i, in: curriculum),
-                              time: time, seed: i)
+                              thirst: isNext && next?.isPractice == true ? 1 : 0, time: time, seed: i)
                 }
             }
             .frame(width: height * 200 / 240, height: height)
@@ -133,7 +133,7 @@ struct HomeView: View {
         .buttonStyle(QuietPress())
         .allowsHitTesting(isNext || done > 0)
         .disabled((!isNext && done == 0) || store.progress.inHand != nil)
-        .accessibilityLabel(isNext ? "Next lesson" : done > 0 ? "\(plant.name), lesson \(i + 1)" : "Lesson \(i + 1), not planted yet")
+        .accessibilityLabel(isNext ? (next?.isPractice == true ? "Practice, the \(plant.name) is thirsty" : "Next lesson") : done > 0 ? "\(plant.name), lesson \(i + 1)" : "Lesson \(i + 1), not planted yet")
         .accessibilityIdentifier(isNext ? "Next lesson" : "Lesson \(i + 1)")
         .position(x: plant.spot.x * unit, y: plant.spot.y * unit - height * (0.5 - 15 / 240))
         .zIndex(plant.spot.y)

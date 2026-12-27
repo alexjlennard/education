@@ -31,7 +31,7 @@ struct VisitView: View {
         let done = progress.stagesDone(visit.lesson)
         _start = State(initialValue: Start(
             steps: VisitPlan(curriculum: curriculum, progress: progress).steps(for: visit, using: &rng),
-            isReread: done > visit.stage.rawValue,
+            isReread: !visit.isPractice && done > visit.stage.rawValue,
             before: progress.growth(visit.lesson, in: curriculum),
             after: Double(max(done, visit.stage.rawValue + 1)) / stages))
     }
@@ -39,6 +39,11 @@ struct VisitView: View {
     /// The last quarter of the growing waits for the watering can.
     private var growth: Double {
         start.before + (start.after - start.before) * 0.75 * Double(solved) / Double(max(start.steps.count, 1))
+    }
+
+    /// In a practice visit the plant is already grown. It perks up instead.
+    private var thirst: Double {
+        visit.isPractice ? 1 - 0.5 * Double(solved) / Double(max(start.steps.count, 1)) : 0
     }
 
     var body: some View {
@@ -64,7 +69,7 @@ struct VisitView: View {
                     .padding(.horizontal, 20)
                 } else {
                     WaterView(lesson: visit.lesson, color: seed, from: growth, to: start.after,
-                              isReread: start.isReread, close: leave)
+                              isReread: start.isReread, isPractice: visit.isPractice, close: leave)
                         .transition(.opacity)
                 }
             }
@@ -79,9 +84,9 @@ struct VisitView: View {
 
     private func bed(height: CGFloat, k: CGFloat) -> some View {
         ZStack(alignment: .bottom) {
-            PlantInBed(plant: Plant.all[visit.lesson], color: seed, growth: growth)
+            PlantInBed(plant: Plant.all[visit.lesson], color: seed, growth: growth, thirst: thirst)
                 .frame(height: height * 1.05)
-                .animation(.easeInOut(duration: 1.4), value: growth)
+                .animation(.easeInOut(duration: 1.4), value: solved)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if ready {
                 RoundButton(icon: "arrow.right", label: "Next", filled: true, size: 80 * min(k, 1.25), action: advance)
@@ -269,6 +274,7 @@ struct WaterView: View {
     let from: Double
     let to: Double
     let isReread: Bool
+    let isPractice: Bool
     let close: () -> Void
 
     @EnvironmentObject private var voice: Voice
@@ -280,7 +286,7 @@ struct WaterView: View {
     @State private var visitorWalking = false
     @State private var finished = false
 
-    private var bloomed: Bool { to >= 1 && !isReread }
+    private var bloomed: Bool { to >= 1 && !isReread && !isPractice }
 
     var body: some View {
         GeometryReader { geo in
@@ -289,8 +295,8 @@ struct WaterView: View {
             let foot = geo.size.height - min(170 * k, geo.size.height * 0.23) * 0.55
             ZStack {
                 PlantInBed(plant: Plant.all[lesson], color: color, growth: from + (to - from) * water,
-                           thirst: isReread ? 0 : pow(1 - water, 1.5), damp: water)
-                    .overlay { if bloomed, finished, Drift.allowed { FallingPetals(color: Color(hex: Plant.all[lesson].colors[color % 3][0])) } }
+                           thirst: isReread ? 0 : pow(1 - water, 1.5) * (isPractice ? 0.5 : 1), damp: water)
+                    .overlay { if bloomed || isPractice, finished, Drift.allowed { FallingPetals(color: Color(hex: Plant.all[lesson].colors[color % 3][0])) } }
                     .frame(height: plantHeight)
                     .position(x: geo.size.width / 2, y: foot - plantHeight * 0.44)
                 if bloomed {
@@ -371,6 +377,8 @@ struct WaterView: View {
         water = 1
         finished = true
         voice.play(.grow)
+        // Its plant perks up and drops a few petals. It hasn't grown, so nothing says so.
+        if isPractice { return }
         guard bloomed else {
             voice.say(.pause(1.2), .line(.grew))
             return

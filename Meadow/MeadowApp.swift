@@ -71,6 +71,12 @@ struct MeadowApp: App {
             store.progress.finished[lesson] = lessons[lesson].stages.count - (lesson == count ? 1 : 0)
             store.progress.seeds[lesson] = lesson % 3
         }
+        if args.contains("-shaky") {
+            // The last lesson is finished too, but its first sound isn't solid.
+            store.progress.finished[count] = lessons[count].stages.count
+            for g in Curriculum.shared.graphemes(through: count) { store.progress.tries[g] = [true, true, true] }
+            store.progress.tries[lessons[count].graphemes[0]] = [false, false]
+        }
     }
     #endif
 
