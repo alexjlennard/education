@@ -209,12 +209,13 @@ def join(plant):
                 # Florets of a round head belong to the tip, not to the stem behind them.
                 if puff and q["k"]!="leaf": d=d*.4 if n==40 else 99
                 if d<best-.01: best=d; q["on"]=[j,n/40]
-        if best==26 and q["k"]=="disc":
-            best=99
+        if best==26 and plant.name!="pumpkin":
+            # The leafy top of a bush sits on a stem's tip. Fruit hangs beside the nearest part of a stem.
+            best=99; leafy=q["k"]=="disc" and q["w"]>=38
             for j,s_ in enumerate(parts):
-                if is_stem(s_):
-                    x,y=on_stem(s_,1); d=math.hypot(q["x"]-x,q["y"]-y)
-                    if d<best: best=d; q["on"]=[j,1]
+                for n in range(41) if is_stem(s_) and not leafy else [40] if is_stem(s_) else []:
+                    x,y=on_stem(s_,n/40); d=math.hypot(q["x"]-x,q["y"]-y)
+                    if d<best: best=d; q["on"]=[j,n/40]
     heads={}
     for q in parts:
         if q["k"]=="petal" or (q["k"]=="leaf" and q["c"].startswith("bloom") and plant.name!="fern"): heads.setdefault((q["x"],q["y"]),[]).append(q)
