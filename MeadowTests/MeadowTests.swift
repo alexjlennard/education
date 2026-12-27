@@ -139,6 +139,14 @@ final class MeadowTests: XCTestCase {
         XCTAssertLessThan(held, 40)
     }
 
+    /// The App Store turns an upload away without these.
+    func testReadyForTheAppStore() throws {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool, false)
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let privacy = try XCTUnwrap(NSDictionary(contentsOf: url))
+        XCTAssertEqual((privacy["NSPrivacyAccessedAPITypes"] as? [Any])?.count, 1)
+    }
+
     func testStartLessonSkipsAhead() {
         var progress = ReadingProgress()
         progress.startLesson = 5
