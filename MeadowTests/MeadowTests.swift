@@ -552,7 +552,8 @@ final class MeadowTests: XCTestCase {
     }
 
     private func listen(to text: String) async throws -> PhoneFrames {
-        let file = try AVAudioFile(forReading: XCTUnwrap(Voice.recording(of: text), text))
+        let recording = await Voice.recording(of: text)
+        let file = try AVAudioFile(forReading: XCTUnwrap(recording, text))
         let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
         try file.read(into: buffer)
         let quiet = [Float](repeating: 0, count: Int(file.processingFormat.sampleRate * 0.4))
