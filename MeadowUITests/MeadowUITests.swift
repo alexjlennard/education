@@ -133,6 +133,22 @@ final class MeadowUITests: XCTestCase {
         snap("17-home-with-hen")
     }
 
+    func testAnimalsOnTheMove() {
+        for (i, moment) in ["18", "26", "34"].enumerated() {
+            launch("-grown", "9", "-moment", moment)
+            snap("5\(i)-animals-at-\(moment)")
+        }
+        app.swipeRight()
+        snap("53-animals-start")
+        // Movement is really on here, and everything still answers to a tap.
+        app.launchArguments = ["-fresh", "-hour", "10", "-listened", "8", "-grown", "9"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Visitor hen"].waitForExistence(timeout: 10))
+        snap("54-animals-live")
+        app.buttons["Next lesson"].tap()
+        XCTAssertTrue(app.buttons["Leave"].waitForExistence(timeout: 10))
+    }
+
     func testMeadowThroughTheDay() {
         launch("-grown", "13")
         snap("18-meadow-day")

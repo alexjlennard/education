@@ -45,7 +45,8 @@ The listening words are in `Meadow/Resources/listening.json`.
 - No music, timers, scores, streaks, notifications, ads or network access.
 - A wrong answer says its own sound and fades. There is no buzzer.
 - Nothing moves on until she presses the arrow.
-- Movement is slow and small, and follows the device's Reduce Motion setting. Grown-ups can turn it and the three soft sounds off.
+- Animals stroll, hop, fly and swim one or two at a time, with long rests between, and some sleep at night.
+- Movement is slow, and follows the device's Reduce Motion setting. Grown-ups can turn it and the three soft sounds off.
 - The meadow follows the time of day. After two visits it rests until tomorrow. You can change the number.
 
 ## Change the lessons

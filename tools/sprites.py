@@ -23,6 +23,9 @@ def r(x,y,w,h,f,rx=0,rot=0):
     t=f' transform="rotate({rot} {x+w/2} {y+h/2})"' if rot else ""
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{f}"{t}/>'
 def g(body,t): return f'<g transform="{t}">{body}</g>'
+# Set to 1 or -1 while drawing an animal in the middle of a step.
+STEP=0
+def limb(x,y,w,h,c,rx,turn): return g(r(x,y,w,h,c,rx),f"rotate({turn*STEP*13} {x+w/2} {y})") if STEP else r(x,y,w,h,c,rx)
 def eye(x,y,s=5,closed=False):
     if closed: return p(f"M{x-s*1.3} {y} Q{x} {y+s*1.3} {x+s*1.3} {y}",s=INK,w=3)
     return e(x,y,s,f=INK)+e(x+s*.3,y-s*.35,s*.3,f=WHITE)
@@ -38,8 +41,8 @@ def beast(body,dark,belly=CREAM,ears="point",tail="up",snout=None,closed=False,e
     if tail=="thin": s+=p("M46 150 Q14 160 16 126",s=inner,w=6)
     if tail=="puff": s+=e(42,132,15,f=belly)
     if tail=="tuft": s+=p("M42 116 Q26 128 28 152",s=body,w=7)+e(28,158,8,12,dark)
-    for x in (62,82): s+=r(x,142,17,48,dark,8)
-    for x in (112,130): s+=r(x,142,17,48,body,8)
+    for x,turn in ((62,1),(82,-1)): s+=limb(x,142,17,48,dark,8,turn)
+    for x,turn in ((112,1),(130,-1)): s+=limb(x,142,17,48,body,8,turn)
     s+=e(94,132,54,34,body)+e(100,148,36,16,belly)
     hx,hy=138,84
     if ears=="point": s+=p(f"M{hx-34} {hy-14} L{hx-30} {hy-56} L{hx-4} {hy-32} Z",body)+p(f"M{hx+34} {hy-14} L{hx+30} {hy-56} L{hx+4} {hy-32} Z",body)+p(f"M{hx-29} {hy-24} L{hx-26} {hy-44} L{hx-12} {hy-31} Z",inner)+p(f"M{hx+29} {hy-24} L{hx+26} {hy-44} L{hx+12} {hy-31} Z",inner)
@@ -65,7 +68,7 @@ def yak():
     mop=p("M108 66 Q112 44 138 44 Q164 44 168 66 Q160 60 156 74 Q148 60 138 74 Q128 60 120 74 Q116 60 108 66Z",DBROWN)
     return beast(BROWN,DBROWN,belly=TAN,ears="none",tail="tuft",under=horns)+fr+mop
 def sheep():
-    s="".join(r(x,146,13,44,DBROWN,6) for x in(58,80,108,126))
+    s="".join(limb(x,146,13,44,DBROWN,6,turn) for x,turn in((58,1),(80,-1),(108,1),(126,-1)))
     for i in range(11):
         a=i/11*2*math.pi; s+=e(round(92+46*math.cos(a),1),round(120+26*math.sin(a),1),21,f=CREAM)
     s+=e(92,120,50,32,CREAM)
@@ -78,9 +81,9 @@ def hedgehog():
         s+=p(f"M{92+44*math.cos(a-.16):.1f} {140+42*math.sin(a-.16):.1f} L{x:.1f} {y:.1f} L{92+44*math.cos(a+.16):.1f} {140+42*math.sin(a+.16):.1f}Z",DBROWN)
     s+=p("M32 168 Q28 92 92 90 Q140 92 146 150 L146 176 L40 176Z",BROWN)
     s+=p("M124 128 Q150 120 188 160 Q180 180 130 180 Q112 160 124 128Z",TAN)+e(187,161,6,f=INK)+eye(154,148,5)+p("M160 168 q8 4 14 0",s=INK,w=3)+e(126,130,10,f=TAN)
-    return s+"".join(e(x,184,12,7,BROWN) for x in(62,96,136))
+    return s+"".join(e(x+d*STEP,184,12,7,BROWN) for x,d in((62,8),(96,-8),(136,8)))
 def bird(body,wing,beak=ORANGE,comb=None,tail=True,belly=None,neck=False,legs=ORANGE,extra="",long_beak=False):
-    s="".join(p(f"M{x} 150 L{x} 184 M{x-8} 187 L{x} 182 L{x+10} 187",s=legs,w=5) for x in(88,112))
+    s="".join(p(f"M{x} 150 L{x+d} 184 M{x+d-8} 187 L{x+d} 182 L{x+d+10} 187",s=legs,w=5) for x,d in((88,-9*STEP),(112,9*STEP)))
     if tail: s+=p("M54 118 L14 88 Q18 122 42 146Z",wing)
     if comb: s+="".join(e(x,y,9,11,comb) for x,y in((122,42),(135,35),(148,41)))
     s+=e(94,124,54,40,body)

@@ -36,7 +36,7 @@ struct MeadowPlaces: View {
                 Art("blossom").frame(width: 34 * unit, height: 34 * unit).position(at(Self.blossoms[i]))
             }
             place("robin", id: "Robin", label: "The robin's listening game", at: CGPoint(x: 128, y: 612), size: 104,
-                  glows: listening != nil && !resting, drift: .bob) {
+                  glows: listening != nil && !resting, drift: nil) {
                 if let listening, !resting {
                     play(.listening(listening))
                 } else if !resting, progress.canPlay(.listening(0), on: day) {
@@ -80,7 +80,9 @@ struct MeadowPlaces: View {
                         .frame(width: size * 1.3 * unit, height: size * 1.3 * unit)
                         .drift(.glow)
                 }
-                if let drift {
+                if art == "robin" {
+                    RestingAnimal(animal: art, size: size * unit)
+                } else if let drift {
                     Art(art).frame(width: size * unit, height: size * unit).drift(drift)
                 } else {
                     Art(art).frame(width: size * unit, height: size * unit)

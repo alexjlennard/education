@@ -229,6 +229,7 @@ struct WaterView: View {
     @State private var can: CGPoint?
     @State private var pouring: Task<Void, Never>?
     @State private var visitorArrived = false
+    @State private var visitorWalking = false
     @State private var finished = false
 
     private var bloomed: Bool { to >= 1 && !isReread }
@@ -244,7 +245,7 @@ struct WaterView: View {
                     .position(x: geo.size.width / 2, y: foot - plantHeight * 0.44)
                 if bloomed {
                     let size = plantHeight * 0.42
-                    Art(Plant.all[lesson].spot.visitor.art)
+                    ArrivingAnimal(animal: Plant.all[lesson].spot.visitor.art, isWalking: visitorWalking)
                         .frame(width: size, height: size)
                         .position(x: visitorArrived ? geo.size.width / 2 - plantHeight * 0.3 : -size, y: foot + 4 - size * 0.4)
                 }
@@ -326,7 +327,8 @@ struct WaterView: View {
         }
         let plant = Plant.all[lesson]
         voice.say(.pause(1.2), .text(plant.introduction), .pause(0.6), .line(.visitor), .pause(0.2), .text(plant.spot.visitor.art))
-        withAnimation(.easeInOut(duration: 2.6).delay(2.6)) { visitorArrived = true }
+        visitorWalking = true
+        withAnimation(.easeInOut(duration: 2.6).delay(2.6)) { visitorArrived = true } completion: { visitorWalking = false }
     }
 }
 

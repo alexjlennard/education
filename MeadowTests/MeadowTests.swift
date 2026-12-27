@@ -263,4 +263,41 @@ final class MeadowTests: XCTestCase {
         XCTAssertTrue(progress.canPlay(.hunt, on: "mon"))
         XCTAssertTrue(progress.canPlay(.pond, on: "tue"))
     }
+
+    // MARK: Animals
+
+    func testAnimalsMoveSmoothlyAndStayNearHome() {
+        for (i, plant) in Plant.all.enumerated() {
+            let gait = Gait.of(plant.spot.visitor.art)
+            let span = i % 2 == 0 ? 140.0 : -140.0
+            var last = AnimalPose.at(1000, gait: gait, span: span, seed: i)
+            for frame in 1...9000 {
+                let pose = AnimalPose.at(1000 + Double(frame) / 30, gait: gait, span: span, seed: i)
+                XCTAssertLessThan(abs(pose.x - last.x), 3.5, plant.spot.visitor.art)
+                XCTAssertLessThan(abs(pose.y - last.y), 5, plant.spot.visitor.art)
+                let range = gait == .flutter ? -41.0...41 : min(0, span) - 0.01...max(0, span) + 0.01
+                XCTAssertTrue(range.contains(pose.x), plant.spot.visitor.art)
+                last = pose
+            }
+        }
+    }
+
+    func testMeadowStaysCalm() {
+        // On average, fewer than half of the animals on the ground are on the move.
+        let grounded = Plant.all.indices.filter { Gait.of(Plant.all[$0].spot.visitor.art) != .flutter }
+        var moving = 0
+        for second in 0..<600 {
+            moving += grounded.filter {
+                AnimalPose.at(Double(second), gait: Gait.of(Plant.all[$0].spot.visitor.art), span: 100, seed: $0).isMoving
+            }.count
+        }
+        XCTAssertLessThan(Double(moving) / Double(600 * grounded.count), 0.5)
+    }
+
+    func testAnimalDrawingsExist() {
+        for animal in Gait.steppers {
+            for step in 1...2 { XCTAssertNotNil(UIImage(named: "Art/\(animal)-walk\(step)"), animal) }
+        }
+        for animal in Gait.sleepers { XCTAssertNotNil(UIImage(named: "Art/\(animal)-asleep"), animal) }
+    }
 }

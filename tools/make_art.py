@@ -9,7 +9,8 @@ import sprites as S
 from sprites import *
 
 OUT=pathlib.Path("Meadow/Assets.xcassets/Art")
-SKIP={"e","p","r","g","eye","smile","beast","bird","person","small","dots","wheel","whiskers"}
+WALKERS=("pig","cat","dog","hen","sheep","fox","yak","hedgehog","chick","rabbit")
+SKIP={"limb","e","p","r","g","eye","smile","beast","bird","person","small","dots","wheel","whiskers"}
 
 def sprites():
     out={}
@@ -17,6 +18,9 @@ def sprites():
         if name in SKIP: continue
         out[name.rstrip("_")]=f()
         if "c" in inspect.signature(f).parameters and name not in("mat","carp"): out[name.rstrip("_")+"-asleep"]=f(True)
+    for name in WALKERS:
+        for frame,S.STEP in((1,1),(2,-1)): out[f"{name}-walk{frame}"]=getattr(S,name)()
+    S.STEP=0
     out["bed-red"]=bed(DPINK)
     out["nap"]=g(cat(True),"translate(0 0)")+g(zzz(),"translate(6 -8) scale(.36)")
     return out
@@ -204,7 +208,7 @@ def spots():
         x=120+i*124; mid=path_middle(x)
         if i%2: y,k=max(mid-58,664),.8
         else: y,k=min(max(mid+150,890),955),1.12
-        vx,vy=POND.get(name,(x+(66 if i%4<2 else -62)*k,y+14)); air=name in("bee","butterfly","moth")
+        air=name in("bee","butterfly","moth"); vx,vy=POND.get(name,(x+(66 if i%4<2 else -62)*k,y+14 if air else y-8))
         out.append(dict(x=x,y=round(y),scale=k,visitor=dict(art=name,x=round(vx),y=round(vy-(150*k if air else 0)),size=round(200*size*(.85 if name in POND else k)))))
     return out
 

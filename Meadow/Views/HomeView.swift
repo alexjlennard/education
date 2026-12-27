@@ -35,7 +35,7 @@ struct HomeView: View {
                             FoundThings(unit: unit).zIndex(2000)
                             ForEach(curriculum.lessons.indices, id: \.self) { i in
                                 spot(i, unit: unit, next: offered)
-                                if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i) }
+                                if progress.isComplete(i, in: curriculum) { VisitorView(spot: Plant.all[i].spot, unit: unit, seed: i, light: light) }
                             }
                         }
                         .frame(width: 2600 * unit, height: geo.size.height)
@@ -156,34 +156,6 @@ struct Seed: View {
                 Ellipse().fill(.white.opacity(0.35)).scaleEffect(x: 0.25, y: 0.35, anchor: .center).offset(x: -2, y: -4)
             }
             .rotationEffect(.degrees(14))
-    }
-}
-
-/// An animal from a finished lesson. Tap it and it hops and says its name.
-struct VisitorView: View {
-    let spot: Plant.Spot
-    let unit: CGFloat
-    let seed: Int
-    @EnvironmentObject private var voice: Voice
-    @State private var hop = false
-
-    var body: some View {
-        let visitor = spot.visitor
-        let size = visitor.size * unit
-        Button {
-            voice.say(.text(visitor.art))
-            withAnimation(.easeOut(duration: 0.28)) { hop = true }
-            withAnimation(.easeIn(duration: 0.3).delay(0.28)) { hop = false }
-        } label: {
-            Art(visitor.art).drift(["bee", "butterfly", "moth"].contains(visitor.art) ? .bob : .sway, seed: seed + 2)
-        }
-        .buttonStyle(QuietPress())
-        .frame(width: size, height: size)
-        .offset(y: hop ? -size * 0.18 : 0)
-        .position(x: visitor.x * unit, y: visitor.y * unit - size * 0.45)
-        .zIndex(visitor.y + 1)
-        .accessibilityLabel(visitor.art)
-        .accessibilityIdentifier("Visitor \(visitor.art)")
     }
 }
 

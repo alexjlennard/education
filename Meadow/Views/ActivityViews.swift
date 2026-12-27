@@ -185,7 +185,8 @@ struct ChoosePictureView: View {
                 if kind == .rhyme {
                     PictureCard(picture: ListeningGames.picture(for: prompt), size: 150 * k, fill: Palette.sky)
                 } else {
-                    Art("robin").frame(width: 150 * k, height: 150 * k)
+                    RestingAnimal(animal: "robin", size: 150 * k)
+                        .offset(y: found ? -26 * k : 0)
                 }
             }
             .buttonStyle(QuietPress())

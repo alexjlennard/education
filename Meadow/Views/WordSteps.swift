@@ -265,6 +265,8 @@ struct MatchView: View {
 /// A drawn page from a story.
 struct SceneView: View {
     let scene: StoryScene
+    /// Animals in the picture breathe and blink once she has opened it.
+    var isAlive = false
 
     var body: some View {
         GeometryReader { geo in
@@ -273,7 +275,7 @@ struct SceneView: View {
                 Art(scene.background).frame(width: geo.size.width, height: geo.size.width * 2 / 3)
                 ForEach(scene.sprites.indices, id: \.self) { i in
                     let prop = scene.sprites[i]
-                    Art(prop.art)
+                    drawing(prop.art, seed: i)
                         .frame(width: prop.size * unit, height: prop.size * unit)
                         .scaleEffect(x: prop.flip ? -1 : 1)
                         .rotationEffect(.degrees(prop.turn))
@@ -283,6 +285,24 @@ struct SceneView: View {
         }
         .aspectRatio(1.5, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func drawing(_ art: String, seed: Int) -> some View {
+        let animal = art.replacingOccurrences(of: "-asleep", with: "")
+        if isAlive, Gait.steppers.contains(animal) || ["duck", "frog", "swan", "owl", "robin", "rat"].contains(animal) {
+            Living { time in
+                // They stay put, because the words say where they are.
+                let pose = time.map { AnimalPose.at($0, gait: .perch, span: 0, seed: seed * 3, asleep: animal != art) } ?? AnimalPose()
+                if animal == art {
+                    AnimalArt(animal: animal, pose: pose)
+                } else {
+                    Art(art).scaleEffect(x: 1, y: pose.height, anchor: .bottom)
+                }
+            }
+        } else {
+            Art(art)
+        }
     }
 }
 
@@ -303,7 +323,7 @@ struct PageView: View {
                 voice.say(.pause(0.5), .text(page.text))
                 done()
             } label: {
-                SceneView(scene: page.scene)
+                SceneView(scene: page.scene, isAlive: opened)
                     .overlay { LeafCurtain(opened: opened) }
                     .clipShape(RoundedRectangle(cornerRadius: 28 * k))
                     .overlay(RoundedRectangle(cornerRadius: 28 * k).stroke(Palette.card, lineWidth: 5 * k))
