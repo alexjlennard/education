@@ -1,4 +1,8 @@
-"""Copies named UI test screenshots out of an exported result bundle as small JPEGs."""
+"""Copies named UI test screenshots out of an exported result bundle as small JPEGs.
+
+For refreshing the README pictures from the "screenshots" build artifact, on a Mac:
+python3 tools/collect_screenshots.py <unzipped artifact> docs/screens
+"""
 import json, pathlib, subprocess, sys
 
 source, target = map(pathlib.Path, sys.argv[1:])
