@@ -110,7 +110,7 @@ final class MeadowUITests: XCTestCase {
     private func water(_ name: String) {
         XCTAssertTrue(element("Plant").waitForExistence(timeout: 25))
         snap("13-water")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).press(forDuration: 5)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).press(forDuration: 8)
         XCTAssertTrue(app.buttons["All done"].waitForExistence(timeout: 25))
         Thread.sleep(forTimeInterval: 5)
         snap(name)

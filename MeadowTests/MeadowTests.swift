@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Meadow
 
@@ -225,6 +226,34 @@ final class MeadowTests: XCTestCase {
         var scribble = Tracer("a")
         for i in 0..<40 { _ = scribble.move(to: CGPoint(x: i % 2 == 0 ? 0 : 100, y: CGFloat(i) * 3)) }
         XCTAssertFalse(scribble.isDone)
+    }
+
+    /// What she sees at the end of each visit. The pictures are for people to check.
+    @MainActor
+    func testPlantsGrowAtEveryVisit() throws {
+        for (i, plant) in Plant.all.enumerated() {
+            for part in plant.parts where part.on[0] >= 0 { XCTAssertTrue(plant.parts[Int(part.on[0])].isStem, plant.name) }
+            // Watering lifts the plant by a good part of its height, not a sliver.
+            let stages = Double(curriculum.lessons[i].stages.count)
+            let stem = try XCTUnwrap(plant.parts.first { $0.isFromSoil })
+            func height(_ growth: Double) -> Double { PlantView.stemLength(stem, growth: growth) }
+            XCTAssertGreaterThan(height(1 / stages) - height(0.5 / stages), 0.2, plant.name)
+        }
+        for sheet in 0..<4 {
+            let view = VStack(spacing: 0) {
+                ForEach(sheet * 5..<sheet * 5 + 5, id: \.self) { i in
+                    HStack(spacing: 0) {
+                        ForEach([0.17, 0.33, 0.5, 0.67, 0.83, 1], id: \.self) { growth in
+                            PlantView(plant: Plant.all[i], color: 0, growth: growth).frame(width: 150, height: 180)
+                        }
+                    }
+                }
+            }.background(Palette.paper)
+            let shot = XCTAttachment(image: try XCTUnwrap(ImageRenderer(content: view).uiImage))
+            shot.name = "7\(sheet)-plants-growing"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
     }
 
     func testEveryLessonHasAPlantAndAnimal() {

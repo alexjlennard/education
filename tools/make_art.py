@@ -107,10 +107,11 @@ F3=[["#c96f60","#ab5548"],["#e0a05f","#c78343"],["#e3c56f","#c9a64c"]]
 def plants():
     L=[]
     def P(n,c): q=Plant(n,c); L.append(q); return q
-    q=P("daisy",W3).stem(100,225,102,92,-8).leaf(98,205,-62,46).leaf(99,196,58,44).leaf(98,160,-50,30,12,t=(.35,.7)); q.ring(102,92,11,36,16)
-    q.disc(102,92,26,"#e3c56f"); q.stem(100,225,140,140,6,5,t=(.2,.6)).ring(140,140,9,22,11,t=(.75,1)).disc(140,140,16,"#e3c56f",(.8,1))
-    q=P("tulip",R3).stem(100,225,100,96,4,7).leaf(98,220,-24,96,24).leaf(102,220,22,84,22,"leafDark")
-    for a,c in((-20,"bloomDark"),(20,"bloomDark"),(0,"bloom")): q.add("petal",100,104,a,54,32,c,(.6,1))
+    q=P("daisy",W3).stem(100,225,102,92,-8).leaf(98,205,-62,46).leaf(99,196,58,44).leaf(98,160,-50,30,12,t=(.35,.7)); q.leaf(100,222,-80,44,17).leaf(100,222,78,42,17,"leafDark").ring(102,92,13,35,14,"bloomDark",a0=14).ring(102,92,13,36,15)
+    q.disc(102,92,26,"#e3c56f"); q.stem(100,225,140,140,6,5,t=(.2,.6)).ring(140,140,11,23,10,t=(.75,1)).disc(140,140,16,"#e3c56f",(.8,1))
+    q.stem(100,225,62,150,-8,4,t=(.25,.65)).ring(62,150,10,18,9,t=(.78,1)).disc(62,150,13,"#e3c56f",(.82,1))
+    q=P("tulip",R3).stem(100,225,100,96,4,7).leaf(98,222,-24,98,25).leaf(102,222,22,88,24,"leafDark").leaf(101,224,-52,54,17,"leafDark",t=(.3,.65)).leaf(101,224,48,60,18,t=(.3,.65))
+    for a,c in((-9,"bloomDark"),(10,"bloomDark"),(-22,"bloomDark"),(22,"bloomDark"),(0,"bloom")): q.add("petal",100,104,a,56 if abs(a)>5 else 53,32,c,(.6,1))
     q=P("poppy",F3).stem(100,225,92,86,10,5).stem(100,225,142,126,0,4,t=(.2,.6)).leaf(99,214,-70,44,15).leaf(101,206,64,46,15).leaf(98,186,-46,38,12)
     q.ring(92,86,5,42,44,"bloomDark",a0=36).ring(92,86,5,36,36).disc(92,86,20,INK); q.ring(142,126,5,26,27,t=(.75,1)).disc(142,126,12,INK,(.85,1))
     q=P("mushroom",F3).stem(100,225,100,130,3,24,"#f3e9d5",(0,.55)).stem(146,225,144,178,2,14,"#f3e9d5",(.3,.7)).stem(58,225,60,190,-2,11,"#f3e9d5",(.4,.75))
@@ -168,7 +169,7 @@ def plants():
     q=P("pumpkin",[F3[1],F3[2],W3[0]]).stem(100,222,30,196,-10,5,t=(0,.4)).stem(100,222,172,190,10,5,t=(.05,.45))
     for x,y,a,l in((38,196,-30,46),(62,204,8,44),(164,194,28,48),(140,204,-10,42),(178,196,70,34)): q.leaf(x,y,a,l,42,"leaf" if a>0 else "leafDark",(.25,.65))
     for dx,w,c in((-34,50,"bloomDark"),(34,50,"bloomDark"),(-18,52,"bloom"),(18,52,"bloom"),(0,44,"bloomDark")): q.add("oval",100+dx,224,0,86,w,c,(.45,1))
-    q.stem(100,142,108,122,-2,10,DGREEN,(.8,1))
+    q.stem(100,142,108,122,-2,10,DGREEN,(.45,1))
     q=P("dandelion",[["#fbf6ea","#e6dcc6"],["#ecc873","#d3a94c"],W3[2]]).stem(100,225,104,88,-10,5).stem(100,225,56,140,-6,4,t=(.15,.6))
     for a in(-76,-52,54,76): q.leaf(100,223,a,58,15)
     for x,y,n,l,t0 in((104,88,26,40,.6),(56,140,18,24,.72)):
@@ -188,6 +189,41 @@ def plants():
     q.disc(56,96,76,"leafDark",(.35,.75)).disc(146,94,78,"leafDark",(.35,.75)).disc(100,64,92,"leaf",(.4,.8)).disc(100,108,74,"leaf",(.4,.8)).disc(76,56,40,"#a9c09a",(.5,.85))
     for x,y in((50,92),(84,70),(122,50),(150,88),(104,106),(66,120),(134,120),(98,34)): q.disc(x,y,20,"bloom",(.72,.95)).leaf(x,y-8,30,11,6,"leafDark",(.78,1))
     return L
+
+def on_stem(q,u):
+    mx,my,x1,y1=q["q"]; return (1-u)**2*q["x"]+2*u*(1-u)*mx+u*u*x1,(1-u)**2*q["y"]+2*u*(1-u)*my+u*u*y1
+def is_stem(q): return q["k"]=="stem" and q["w"]>=2.5
+def join(plant):
+    """Says what each part grows on, so leaves and flowers ride up as the stem gets longer.
+    on is a stem and how far along it (0 to 1), or -1 for the soil. head marks a flower's
+    petals, and its first petal carries the bud: how long and when it opens."""
+    parts=plant.parts; puff=plant.name in("dandelion","allium")
+    for i,q in enumerate(parts):
+        q["on"]=[-1,0]
+        if is_stem(q) and q["y"]>=214: continue
+        best=26
+        for j,s_ in enumerate(parts):
+            if not is_stem(s_) or j==i or (is_stem(q) and j>i): continue
+            for n in range(41):
+                x,y=on_stem(s_,n/40); d=math.hypot(q["x"]-x,q["y"]-y)
+                # Florets of a round head belong to the tip, not to the stem behind them.
+                if puff and q["k"]!="leaf": d=d*.4 if n==40 else 99
+                if d<best-.01: best=d; q["on"]=[j,n/40]
+        if best==26 and q["k"]=="disc":
+            best=99
+            for j,s_ in enumerate(parts):
+                if is_stem(s_):
+                    x,y=on_stem(s_,1); d=math.hypot(q["x"]-x,q["y"]-y)
+                    if d<best: best=d; q["on"]=[j,1]
+    heads={}
+    for q in parts:
+        if q["k"]=="petal" or (q["k"]=="leaf" and q["c"].startswith("bloom") and plant.name!="fern"): heads.setdefault((q["x"],q["y"]),[]).append(q)
+    for (x,y),ring in heads.items():
+        if len(ring)<6 and not (len(ring)==5 and plant.name in("rose","poppy")): continue
+        ring[0]["bud"]=[max(q["l"] for q in ring),min(q["t"][0] for q in ring)]
+        for q in parts:
+            if (q["x"],q["y"])==(x,y) and not is_stem(q) and not (plant.name=="rose" and q["w"]>40): q["head"]=True
+    return parts
 
 # Where each lesson's plant and visitor live, in meadow units.
 VISITORS=[("snail",.42),("bee",.38),("ant",.4),("butterfly",.42),("pig",.62),("cat",.52),("dog",.6),("duck",.42),("hen",.52),("frog",.36),
@@ -245,7 +281,7 @@ def write():
     for n,b in sp.items(): asset(n,svg(b))
     for n,b in backgrounds().items(): asset(n,svg(b,300,200))
     asset("meadow-far",svg(meadow_far(),2600,1000)); asset("meadow-near",svg(meadow_near(),2600,1000))
-    pl=[dict(name=q.name,colors=q.colors,parts=q.parts,spot=s) for q,s in zip(plants(),spots())]
+    pl=[dict(name=q.name,colors=q.colors,parts=join(q),spot=s) for q,s in zip(plants(),spots())]
     pathlib.Path("Meadow/Resources/plants.json").write_text(json.dumps(pl,separators=(",",":"))+"\n")
     print(len(sp),"sprites,",len(pl),"plants")
 if __name__=="__main__": write()

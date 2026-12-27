@@ -36,9 +36,9 @@ struct VisitView: View {
             after: Double(max(done, visit.stage.rawValue + 1)) / stages))
     }
 
-    /// The last quarter of the growing waits for the watering can.
+    /// Half of the growing waits for the watering can, so she sees it happen.
     private var growth: Double {
-        start.before + (start.after - start.before) * 0.75 * Double(solved) / Double(max(start.steps.count, 1))
+        start.before + (start.after - start.before) * 0.5 * Double(solved) / Double(max(start.steps.count, 1))
     }
 
     /// In a practice visit the plant is already grown. It perks up instead.
@@ -291,14 +291,16 @@ struct WaterView: View {
     var body: some View {
         GeometryReader { geo in
             let plantHeight = min(geo.size.height * 0.48, geo.size.width * 0.95)
+            // A young plant is drawn closer up, so she can see it grow.
+            let shown = plantHeight * (1 + 0.6 * (1 - to))
             let canSize = 120 * k
             let foot = geo.size.height - min(170 * k, geo.size.height * 0.23) * 0.55
             ZStack {
                 PlantInBed(plant: Plant.all[lesson], color: color, growth: from + (to - from) * water,
                            thirst: isReread ? 0 : pow(1 - water, 1.5) * (isPractice ? 0.5 : 1), damp: water)
                     .overlay { if bloomed || isPractice, finished, Drift.allowed { FallingPetals(color: Color(hex: Plant.all[lesson].colors[color % 3][0])) } }
-                    .frame(height: plantHeight)
-                    .position(x: geo.size.width / 2, y: foot - plantHeight * 0.44)
+                    .frame(width: shown * 200 / 240, height: shown)
+                    .position(x: geo.size.width / 2, y: foot - shown * 0.44)
                 if bloomed {
                     let size = plantHeight * 0.42
                     ArrivingAnimal(animal: Plant.all[lesson].spot.visitor.art, isWalking: visitorWalking)
@@ -359,7 +361,7 @@ struct WaterView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(50))
                 guard !Task.isCancelled else { return }
-                water = min(1, water + 0.017)
+                water = min(1, water + 0.013)
                 if water >= 1 { finish() }
             }
         }
