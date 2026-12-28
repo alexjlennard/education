@@ -495,6 +495,34 @@ final class MeadowTests: XCTestCase {
         for animal in Gait.sleepers { XCTAssertNotNil(UIImage(named: "Art/\(animal)-asleep"), animal) }
     }
 
+    // MARK: Weather
+
+    func testWeatherIsUnderstoodAndStaysCalm() {
+        XCTAssertEqual(Weather(code: 0)?.kind, .clear)
+        XCTAssertEqual(Weather(code: 2), .usual)
+        XCTAssertEqual(Weather(code: 3)?.kind, .cloudy)
+        XCTAssertEqual(Weather(code: 45)?.kind, .fog)
+        XCTAssertEqual(Weather(code: 53), Weather(kind: .rain, strength: 0.5))
+        XCTAssertEqual(Weather(code: 95), Weather(kind: .rain, strength: 1.5), "No thunder")
+        XCTAssertEqual(Weather(code: 73)?.kind, .snow)
+        XCTAssertNil(Weather(code: 42))
+        let answer = #"{"latitude":40.7,"current":{"time":"2026-12-28T09:15","interval":900,"weather_code":71}}"#
+        XCTAssertEqual(Weather.read(Data(answer.utf8)), Weather(kind: .snow, strength: 0.5))
+        XCTAssertNil(Weather.read(Data("<html>".utf8)))
+    }
+
+    /// Only a rounded place goes out, and nothing else.
+    func testOnlyARoundedPlaceIsSent() throws {
+        let request = Weather.request(latitude: 40.748817, longitude: -73.985428)
+        XCTAssertEqual(request.url?.absoluteString, "https://api.open-meteo.com/v1/forecast?latitude=40.7&longitude=-74.0&current=weather_code")
+        XCTAssertNil(request.httpBody)
+    }
+
+    func testWeatherIsOffUntilAGrownUpTurnsItOn() throws {
+        XCTAssertFalse(ReadingProgress().realWeather)
+        XCTAssertFalse(try JSONDecoder().decode(ReadingProgress.self, from: Data("{}".utf8)).realWeather)
+    }
+
     // MARK: Listening to her read
 
     /// Frames in which the model was sure of each phone. "." is a pause.

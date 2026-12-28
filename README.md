@@ -52,13 +52,19 @@ The speech model was made for children's voices and writes down sounds, not word
 
 **Grown-ups > Settings > Save a copy** writes her name, her progress, how she learns and your voice recordings to one file, wherever you choose. **Restore a copy** brings them back. Deleting the app erases everything in it, so save a copy first.
 
+## The weather outside
+
+**Grown-ups > Settings > Match the weather outside** gives the meadow the real weather: clear, some clouds, cloudy, fog, rain or snow. It is off until a grown-up turns it on. Thunder is only heavy rain, because the meadow never flashes or bangs.
+
+It sends the device's location, rounded to 0.1 degrees (about 10 km), to [Open-Meteo](https://open-meteo.com), which also sees the device's internet address and [deletes its logs after 90 days](https://open-meteo.com/en/terms). Nothing about the child is sent, and Meadow doesn't keep the location. Open-Meteo is free for apps without subscriptions or ads. A paid version of Meadow would need its paid plan, or Apple's WeatherKit.
+
 ## What it records
 
 Meadow notes how she learns: which games help a sound last to a later day, how long she stays focused, how many tries a sound takes, and how much help she needs. It is under **Grown-ups > How she learns**. It is only a record. Nothing in the app changes because of it, it stays on the device, and "Start over" erases it.
 
 ## How it stays calm
 
-- No music, timers, scores, streaks, notifications, ads or network access.
+- No music, timers, scores, streaks, notifications or ads. The only thing that uses the network is the weather, and only if a grown-up turns it on.
 - A wrong answer says its own sound and fades. There is no buzzer.
 - Choices wait until the question has been asked, and nothing moves on until she presses the arrow.
 - Animals stroll, hop, fly and swim one or two at a time, with long rests between, and some sleep at night.

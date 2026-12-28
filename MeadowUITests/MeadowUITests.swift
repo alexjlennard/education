@@ -243,6 +243,17 @@ final class MeadowUITests: XCTestCase {
         snap("21-meadow-night")
     }
 
+    func testMeadowInEveryWeather() {
+        for (weather, hour) in [("clear", "10"), ("cloudy", "10"), ("fog", "10"), ("rain", "10"), ("snow", "10"), ("rain", "22"), ("snow", "18")] {
+            app.launchArguments = ["-fresh", "-still", "-listened", "8", "-grown", "9", "-hour", hour, "-weather", weather]
+            app.launch()
+            XCTAssertTrue(app.buttons["Next lesson"].waitForExistence(timeout: 25))
+            // The weather is only a picture, so it never gets in the way of a tap.
+            XCTAssertTrue(app.buttons["Next lesson"].isHittable)
+            snap("80-weather-\(weather)-\(hour)")
+        }
+    }
+
     func testHelloThenListeningWithTheRobin() {
         launch("-listened", "0", "-ask")
         XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 25))
@@ -343,6 +354,9 @@ final class MeadowUITests: XCTestCase {
         app.swipeUp()
         app.buttons["Settings"].tap()
         snap("24-settings")
+        for _ in 0..<5 where !app.switches["Match the weather outside"].isHittable { app.swipeUp() }
+        XCTAssertEqual(app.switches["Match the weather outside"].value as? String, "0", "Nothing is sent until a grown-up turns it on")
+        snap("24-weather-setting")
         for _ in 0..<5 where !app.buttons["Restore a copy"].isHittable { app.swipeUp() }
         snap("25-save-a-copy")
         app.buttons["Save a copy"].tap()

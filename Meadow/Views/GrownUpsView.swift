@@ -254,6 +254,8 @@ struct SettingsView: View {
     @EnvironmentObject private var voice: Voice
     @State private var confirmReset = false
     @State private var microphoneDenied = false
+    @EnvironmentObject private var watcher: WeatherWatcher
+    @State private var locationDenied = false
 
     private let curriculum = Curriculum.shared
 
@@ -274,6 +276,24 @@ struct SettingsView: View {
                 let allowed = await Listener.askPermission()
                 store.progress.listens = allowed
                 microphoneDenied = !allowed
+            }
+        })
+    }
+
+    private var now: String {
+        if watcher.checked != nil { return watcher.weather.name }
+        if !watcher.isAllowed { return "Needs permission, turn off and on" }
+        return watcher.isChecking ? "Looking" : "Not known yet"
+    }
+
+    private var realWeather: Binding<Bool> {
+        Binding(get: { store.progress.realWeather }, set: { on in
+            store.progress.realWeather = on
+            guard on else { return }
+            Task {
+                let allowed = await watcher.askPermission()
+                store.progress.realWeather = allowed
+                locationDenied = !allowed
             }
         })
     }
@@ -317,6 +337,23 @@ struct SettingsView: View {
             } message: {
                 Text("You can allow it in the Settings app, under Meadow.")
             }
+            Section {
+                Toggle("Match the weather outside", isOn: realWeather)
+                if store.progress.realWeather {
+                    LabeledContent("Now", value: now)
+                }
+                Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
+                    .font(.footnote)
+            } header: {
+                Text("Weather")
+            } footer: {
+                Text("When this is on, Meadow sends the device's location, rounded to about 10 km, to Open-Meteo, a weather service. Like any website, it also sees the device's internet address. It deletes its logs after 90 days. Her name, her progress and her voice are never sent. Without a connection, the meadow has its usual sky.")
+            }
+            .alert("Meadow can't see where it is", isPresented: $locationDenied) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("You can allow it in the Settings app, under Meadow. The approximate location is enough.")
+            }
             Section("Comfort") {
                 Toggle("Soft sounds", isOn: $store.progress.softSounds)
                 Toggle("Gentle movement", isOn: $store.progress.gentleMovement)
@@ -349,6 +386,7 @@ struct SettingsView: View {
                 fresh.askedName = true
                 fresh.listens = store.progress.listens
                 fresh.askedListening = true
+                fresh.realWeather = store.progress.realWeather
                 store.progress = fresh
                 log.erase()
             }
@@ -386,6 +424,7 @@ struct LicenseView: View {
 struct SavedCopySection: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
+    @EnvironmentObject private var watcher: WeatherWatcher
     @EnvironmentObject private var log: LearningLog
     @State private var file: SavedCopyFile?
     @State private var isSaving = false
@@ -447,9 +486,11 @@ struct SavedCopySection: View {
         store.progress.askedName = true
         store.progress.askedListening = true
         tell("Her meadow is back.")
-        // A new copy of the app has to ask for the microphone again.
-        guard copy.progress.listens else { return }
-        Task { store.progress.listens = await Listener.askPermission() }
+        // A new copy of the app has to ask for the microphone and the place again.
+        Task {
+            if copy.progress.listens { store.progress.listens = await Listener.askPermission() }
+            if copy.progress.realWeather { store.progress.realWeather = await watcher.askPermission() }
+        }
     }
 
     private func tell(_ text: String) {

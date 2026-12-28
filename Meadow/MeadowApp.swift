@@ -7,6 +7,7 @@ struct MeadowApp: App {
     @StateObject private var voice = Voice()
     @StateObject private var listener = Listener()
     @StateObject private var log = LearningLog()
+    @StateObject private var watcher = WeatherWatcher()
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -31,14 +32,20 @@ struct MeadowApp: App {
                 .environmentObject(voice)
                 .environmentObject(listener)
                 .environmentObject(log)
-                .onChange(of: phase) { log.setAway(phase == .background) }
+                .environmentObject(watcher)
+                .onChange(of: phase) {
+                    log.setAway(phase == .background)
+                    if phase == .active { watcher.refresh() }
+                }
                 .preferredColorScheme(.light)
                 .tint(Palette.sageDeep)
                 .statusBarHidden()
                 .onAppear {
                     voice.softSounds = store.progress.softSounds
                     listener.isOn = store.progress.listens
+                    watcher.isOn = store.progress.realWeather
                 }
+                .onChange(of: store.progress.realWeather) { _, on in watcher.isOn = on }
                 .onChange(of: store.progress.listens) { _, on in listener.isOn = on }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in listener.rest() }
                 .onChange(of: store.progress.softSounds) { _, on in voice.softSounds = on }

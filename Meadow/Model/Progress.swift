@@ -22,6 +22,8 @@ struct ReadingProgress: Codable, Equatable {
     var seeds: [Int: Int] = [:]
     var softSounds = true
     var gentleMovement = true
+    /// Whether the meadow has the weather of the place she plays in.
+    var realWeather = false
     /// Her first name, typed by a grown-up. It never leaves this device.
     var name = ""
     var askedName = false
@@ -63,6 +65,7 @@ struct ReadingProgress: Codable, Equatable {
         seeds = try saved.decodeIfPresent([Int: Int].self, forKey: .seeds) ?? seeds
         softSounds = try saved.decodeIfPresent(Bool.self, forKey: .softSounds) ?? softSounds
         gentleMovement = try saved.decodeIfPresent(Bool.self, forKey: .gentleMovement) ?? gentleMovement
+        realWeather = try saved.decodeIfPresent(Bool.self, forKey: .realWeather) ?? realWeather
         name = try saved.decodeIfPresent(String.self, forKey: .name) ?? name
         askedName = try saved.decodeIfPresent(Bool.self, forKey: .askedName) ?? askedName
         listens = try saved.decodeIfPresent(Bool.self, forKey: .listens) ?? listens

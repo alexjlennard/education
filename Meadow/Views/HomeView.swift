@@ -8,6 +8,7 @@ struct HomeView: View {
 
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var voice: Voice
+    @EnvironmentObject private var watcher: WeatherWatcher
     @State private var showGrownUps = false
     /// How far she has scrolled, in steps of 200 meadow units.
     @State private var scrolled = 0
@@ -26,7 +27,7 @@ struct HomeView: View {
         GeometryReader { geo in
             let unit = geo.size.height / 1000
             ZStack(alignment: .topLeading) {
-                Sky(light: light)
+                Sky(light: light, weather: watcher.weather)
                 ScrollViewReader { scroll in
                     ScrollView(.horizontal, showsIndicators: false) {
                         ZStack(alignment: .topLeading) {
@@ -49,8 +50,11 @@ struct HomeView: View {
                     }
                 }
                 light.tint.blendMode(.multiply).allowsHitTesting(false)
-                if light == .night { Moonlight() }
+                watcher.weather.tint.blendMode(.multiply).allowsHitTesting(false)
+                if light == .night { Moonlight().opacity(1 - watcher.weather.cover) }
+                Precipitation(weather: watcher.weather).transition(.opacity)
             }
+            .animation(.easeInOut(duration: 2), value: watcher.weather)
         }
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) { grownUpsButton }
@@ -73,11 +77,20 @@ struct HomeView: View {
         ZStack(alignment: .topLeading) {
             GeometryReader { geo in
                 // The far hills move at half speed.
-                Art("meadow-far")
+                snowy("meadow-far")
                     .frame(width: 2600 * unit, height: 1000 * unit)
                     .offset(x: -geo.frame(in: .global).minX * 0.5)
             }
-            Art("meadow-near").frame(width: 2600 * unit, height: 1000 * unit)
+            snowy("meadow-near").frame(width: 2600 * unit, height: 1000 * unit)
+        }
+    }
+
+    /// The land, white over when it snows. Plants and animals keep their colours.
+    private func snowy(_ art: String) -> some View {
+        Art(art).overlay {
+            if watcher.weather.kind == .snow {
+                Color(hex: "#f7f9fa").opacity(0.62).mask { Art(art) }.transition(.opacity)
+            }
         }
     }
 
@@ -207,19 +220,35 @@ enum Daylight {
 
 struct Sky: View {
     let light: Daylight
+    var weather = Weather.usual
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 LinearGradient(colors: light.sky, startPoint: .top, endPoint: .center)
+                LinearGradient(colors: light == .night ? [Color(hex: "#76808c"), Color(hex: "#a2aab0")] : [Color(hex: "#c3cbcd"), Color(hex: "#e2e3de")],
+                               startPoint: .top, endPoint: .center)
+                    .opacity(weather.cover)
                 if light != .night {
                     Circle()
                         .fill(Color(hex: "#f3dc9d"))
                         .frame(width: 74, height: 74)
                         .position(x: geo.size.width * 0.24, y: geo.size.height * (light == .day ? 0.13 : 0.2))
+                        .opacity(1 - weather.cover * 0.95)
                 }
-                Cloud().frame(width: 130, height: 54).position(x: geo.size.width * 0.66, y: geo.size.height * 0.19).drift(.bob)
-                Cloud().frame(width: 90, height: 38).position(x: geo.size.width * 0.3, y: geo.size.height * 0.29).drift(.bob, seed: 3)
+                Group {
+                    Cloud().frame(width: 130, height: 54).position(x: geo.size.width * 0.66, y: geo.size.height * 0.19).drift(.bob)
+                    Cloud().frame(width: 90, height: 38).position(x: geo.size.width * 0.3, y: geo.size.height * 0.29).drift(.bob, seed: 3)
+                }
+                .opacity(weather.kind == .clear ? 0 : 1)
+                if weather.cover > 0 {
+                    Group {
+                        Cloud().frame(width: 210, height: 84).position(x: geo.size.width * 0.2, y: geo.size.height * 0.13).drift(.bob, seed: 1)
+                        Cloud().frame(width: 170, height: 68).position(x: geo.size.width * 0.93, y: geo.size.height * 0.26).drift(.bob, seed: 2)
+                        Cloud().frame(width: 150, height: 58).position(x: geo.size.width * 0.52, y: geo.size.height * 0.08).drift(.bob, seed: 4)
+                    }
+                    .transition(.opacity)
+                }
             }
         }
         .accessibilityHidden(true)
