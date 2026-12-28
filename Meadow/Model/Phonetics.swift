@@ -10,10 +10,13 @@ struct PhoneFrames: Sendable {
     static let quiet = [0, 1, 50, 51, 52]
 
     private(set) var costs: [Float]
+    /// How many frames there are before the sound itself starts.
+    let before: Int
     var count: Int { costs.count / Self.phones.count }
 
-    init(logits: [Float]) {
+    init(logits: [Float], before: Int = 0) {
         costs = logits
+        self.before = before
         let width = Self.phones.count
         for start in stride(from: 0, to: costs.count - width + 1, by: width) {
             let best = costs[start..<start + width].max() ?? 0

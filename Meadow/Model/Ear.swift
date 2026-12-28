@@ -60,8 +60,9 @@ actor Ear {
         guard let output = value.multiArrayValue else { return nil }
         let all = MLShapedArray<Float>(output).scalars
         guard all.allSatisfy({ $0.isFinite }) else { return nil }
-        let before = filling / Self.samplesPerFrame * PhoneFrames.phones.count
-        return PhoneFrames(logits: Array(all.dropFirst(before)))
+        // The model often puts the first sound of a word at the very start and
+        // the last one at the very end, so the frames of the filling count too.
+        return PhoneFrames(logits: all, before: filling / Self.samplesPerFrame)
     }
 
     /// Converts to the rate the model expects.

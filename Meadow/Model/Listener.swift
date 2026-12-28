@@ -231,7 +231,7 @@ final class Listener: ObservableObject {
             guard let last = heard.found.last else { return false }
             found.formUnion(heard.found)
             next = last + 1
-            from = min(from + Double(heard.end) * PhoneFrames.secondsPerFrame, until)
+            from = min(from + Double(max(0, heard.end - frames.before)) * PhoneFrames.secondsPerFrame, until)
             return progress(found)
         } finally: { _ in }
     }
