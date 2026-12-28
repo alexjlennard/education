@@ -514,8 +514,42 @@ final class MeadowTests: XCTestCase {
     /// Only a rounded place goes out, and nothing else.
     func testOnlyARoundedPlaceIsSent() throws {
         let request = Weather.request(latitude: 40.748817, longitude: -73.985428)
-        XCTAssertEqual(request.url?.absoluteString, "https://api.open-meteo.com/v1/forecast?latitude=40.7&longitude=-74.0&current=weather_code")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.open-meteo.com/v1/forecast?latitude=40.7&longitude=-74.0&current=weather_code&daily=sunrise,sunset&forecast_days=1&timeformat=unixtime&timezone=auto")
         XCTAssertNil(request.httpBody)
+    }
+
+    func testNightFollowsTheSun() throws {
+        func light(_ time: String, _ zone: String) throws -> Daylight {
+            let zone = try XCTUnwrap(TimeZone(identifier: zone))
+            let reader = DateFormatter()
+            reader.locale = Locale(identifier: "en_US_POSIX")
+            reader.timeZone = zone
+            reader.dateFormat = "yyyy-MM-dd HH:mm"
+            let date = try XCTUnwrap(reader.date(from: time))
+            return SunTimes.estimated(on: date, in: zone).light(at: date)
+        }
+        // Dark by half past five in winter, and light until eight in summer.
+        XCTAssertEqual(try light("2026-12-28 12:00", "America/New_York"), .day)
+        XCTAssertEqual(try light("2026-12-28 16:00", "America/New_York"), .evening)
+        XCTAssertEqual(try light("2026-12-28 17:30", "America/New_York"), .night)
+        XCTAssertEqual(try light("2026-12-28 02:00", "America/New_York"), .night)
+        XCTAssertEqual(try light("2026-12-28 07:30", "America/New_York"), .morning)
+        XCTAssertEqual(try light("2026-06-21 17:30", "America/New_York"), .day)
+        XCTAssertEqual(try light("2026-06-21 20:00", "America/New_York"), .evening)
+        XCTAssertEqual(try light("2026-06-21 21:30", "America/New_York"), .night)
+        // Summer in December, and a place that keeps its clocks as they are.
+        XCTAssertEqual(try light("2026-12-28 17:30", "Australia/Sydney"), .day)
+        XCTAssertEqual(try light("2026-12-28 19:00", "Asia/Kolkata"), .night)
+
+        // The real times, when the weather is on: 07:20 to 16:35 in New York.
+        let answer = #"{"current":{"time":1798498800,"weather_code":3},"daily":{"time":[1798434000],"sunrise":[1798460400],"sunset":[1798493700]}}"#
+        let sun = try XCTUnwrap(Weather.readSun(Data(answer.utf8)))
+        let sunset = Date(timeIntervalSince1970: 1798493700)
+        XCTAssertEqual(sun.light(at: sunset), .evening)
+        XCTAssertEqual(sun.light(at: sunset.addingTimeInterval(1860)), .night)
+        XCTAssertEqual(sun.light(at: sunset.addingTimeInterval(86400 + 1860)), .night)
+        XCTAssertEqual(Weather.read(Data(answer.utf8))?.kind, .cloudy)
+        XCTAssertNil(Weather.readSun(Data(#"{"current":{"weather_code":3}}"#.utf8)))
     }
 
     func testWeatherIsOffUntilAGrownUpTurnsItOn() throws {

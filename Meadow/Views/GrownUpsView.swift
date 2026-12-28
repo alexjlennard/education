@@ -347,7 +347,7 @@ struct SettingsView: View {
             } header: {
                 Text("Weather")
             } footer: {
-                Text("When this is on, Meadow sends the device's location, rounded to about 10 km, to Open-Meteo, a weather service. Like any website, it also sees the device's internet address. It deletes its logs after 90 days. Her name, her progress and her voice are never sent. Without a connection, the meadow has its usual sky.")
+                Text("When this is on, Meadow sends the device's location, rounded to about 10 km, to Open-Meteo, a weather service. Like any website, it also sees the device's internet address. It deletes its logs after 90 days. Her name, her progress and her voice are never sent. Without a connection, the meadow has its usual sky. Night falls in the meadow either way, a little more exactly when this is on.")
             }
             .alert("Meadow can't see where it is", isPresented: $locationDenied) {
                 Button("OK", role: .cancel) {}

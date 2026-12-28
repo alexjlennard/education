@@ -14,7 +14,11 @@ struct HomeView: View {
     @State private var scrolled = 0
 
     private let curriculum = Curriculum.shared
-    private let light = Daylight.now()
+    /// Kept up to date, so that night falls while she plays.
+    @State private var time = Date()
+    private let minute = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
+    @Environment(\.scenePhase) private var phase
+    private var light: Daylight { Daylight.now(time, sun: watcher.sun) }
 
     var body: some View {
         let progress = store.progress
@@ -55,7 +59,10 @@ struct HomeView: View {
                 Precipitation(weather: watcher.weather).transition(.opacity)
             }
             .animation(.easeInOut(duration: 2), value: watcher.weather)
+            .animation(.easeInOut(duration: 4), value: light)
         }
+        .onReceive(minute) { time = $0 }
+        .onChange(of: phase) { if phase == .active { time = Date() } }
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) { grownUpsButton }
         .onAppear {
@@ -185,18 +192,19 @@ struct Seed: View {
 enum Daylight {
     case morning, day, evening, night
 
-    static func now(_ date: Date = Date()) -> Daylight {
-        var hour = Calendar.current.component(.hour, from: date)
+    static func now(_ date: Date = Date(), sun: SunTimes? = nil) -> Daylight {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-hour"), i + 1 < args.count, let forced = Int(args[i + 1]) { hour = forced }
-        #endif
-        switch hour {
-        case 5..<9: return .morning
-        case 9..<17: return .day
-        case 17..<20: return .evening
-        default: return .night
+        if let i = args.firstIndex(of: "-hour"), i + 1 < args.count, let hour = Int(args[i + 1]) {
+            switch hour {
+            case 5..<9: return .morning
+            case 9..<17: return .day
+            case 17..<20: return .evening
+            default: return .night
+            }
         }
+        #endif
+        return (sun ?? .estimated(on: date)).light(at: date)
     }
 
     var sky: [Color] {

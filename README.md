@@ -54,7 +54,7 @@ The speech model was made for children's voices and writes down sounds, not word
 
 ## The weather outside
 
-**Grown-ups > Settings > Match the weather outside** gives the meadow the real weather: clear, some clouds, cloudy, fog, rain or snow. It is off until a grown-up turns it on. Thunder is only heavy rain, because the meadow never flashes or bangs.
+**Grown-ups > Settings > Match the weather outside** gives the meadow the real weather: clear, some clouds, cloudy, fog, rain or snow. It also gets the real sunrise and sunset. It is off until a grown-up turns it on. Thunder is only heavy rain, because the meadow never flashes or bangs.
 
 It sends the device's location, rounded to 0.1 degrees (about 10 km), to [Open-Meteo](https://open-meteo.com), which also sees the device's internet address and [deletes its logs after 90 days](https://open-meteo.com/en/terms). Nothing about the child is sent, and Meadow doesn't keep the location. Open-Meteo is free for apps without subscriptions or ads. A paid version of Meadow would need its paid plan, or Apple's WeatherKit.
 
@@ -69,7 +69,7 @@ Meadow notes how she learns: which games help a sound last to a later day, how l
 - Choices wait until the question has been asked, and nothing moves on until she presses the arrow.
 - Animals stroll, hop, fly and swim one or two at a time, with long rests between, and some sleep at night.
 - Movement is slow, and follows the device's Reduce Motion setting. Grown-ups can turn it and the three soft sounds off.
-- The meadow follows the time of day. After two visits it rests until tomorrow. You can change the number.
+- The meadow follows the time of day, and night falls half an hour after sunset. With the weather on it uses the real sunset. Otherwise it estimates one from the clock and the season. After two visits it rests until tomorrow. You can change the number.
 
 ## Change the lessons
 

@@ -56,6 +56,10 @@ struct Weather: Equatable {
             URLQueryItem(name: "latitude", value: rounded(latitude)),
             URLQueryItem(name: "longitude", value: rounded(longitude)),
             URLQueryItem(name: "current", value: "weather_code"),
+            URLQueryItem(name: "daily", value: "sunrise,sunset"),
+            URLQueryItem(name: "forecast_days", value: "1"),
+            URLQueryItem(name: "timeformat", value: "unixtime"),
+            URLQueryItem(name: "timezone", value: "auto"),
         ]
         return URLRequest(url: address.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
     }
@@ -67,6 +71,16 @@ struct Weather: Equatable {
         }
         return (try? JSONDecoder().decode(Answer.self, from: data)).flatMap { Weather(code: $0.current.weather_code) }
     }
+
+    static func readSun(_ data: Data) -> SunTimes? {
+        struct Answer: Decodable {
+            struct Daily: Decodable { let sunrise: [Double], sunset: [Double] }
+            let daily: Daily
+        }
+        guard let daily = try? JSONDecoder().decode(Answer.self, from: data).daily,
+              let sunrise = daily.sunrise.first, let sunset = daily.sunset.first else { return nil }
+        return SunTimes(sunrise: Date(timeIntervalSince1970: sunrise), sunset: Date(timeIntervalSince1970: sunset))
+    }
 }
 
 /// Finds out what the weather is like where the device is. Does nothing until
@@ -74,6 +88,8 @@ struct Weather: Equatable {
 @MainActor
 final class WeatherWatcher: NSObject, ObservableObject {
     @Published private(set) var weather = Weather.usual
+    /// The real sunrise and sunset, once known.
+    @Published private(set) var sun: SunTimes?
     /// When the weather was last found out.
     @Published private(set) var checked: Date?
     @Published private(set) var isChecking = false
@@ -81,7 +97,7 @@ final class WeatherWatcher: NSObject, ObservableObject {
     var isOn = false {
         didSet {
             guard isOn != oldValue else { return }
-            if isOn { refresh() } else { forget() }
+            if isOn { refresh() } else { forget(); sun = nil }
         }
     }
 
@@ -143,6 +159,7 @@ final class WeatherWatcher: NSObject, ObservableObject {
             isChecking = false
             guard let found, (found.1 as? HTTPURLResponse)?.statusCode == 200, let now = Weather.read(found.0) else { return }
             weather = now
+            sun = Weather.readSun(found.0) ?? sun
             checked = Date()
         }
     }
