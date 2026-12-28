@@ -9,7 +9,7 @@ Meadow listens with [pasketti-phonetic](https://huggingface.co/drivendata/pasket
 - Converted to Core ML and split into four parts that run one after the other.
 - Weights stored in 4 bits each: about 155 MB in place of 1.26 GB.
 - Layer norms work on a scaled-down copy, because the original overflows in half precision.
-- Input is filled up to 2, 4 or 8 seconds with very quiet noise.
+- Input is filled up to 2, 4 or 8 seconds with very quiet noise in front. A long silence at the end makes the model drop the last sound of a word.
 
 Nothing was trained further.
 

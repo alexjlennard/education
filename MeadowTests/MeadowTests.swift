@@ -556,8 +556,9 @@ final class MeadowTests: XCTestCase {
         let file = try AVAudioFile(forReading: XCTUnwrap(recording, text))
         let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
         try file.read(into: buffer)
-        let quiet = [Float](repeating: 0, count: Int(file.processingFormat.sampleRate * 0.4))
-        let samples = quiet + UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)) + quiet
+        // A quiet room, and the pause after which the app looks at what she said.
+        let quiet = (0..<Int(file.processingFormat.sampleRate * 0.45)).map { _ in Float.random(in: -0.002...0.002) }
+        let samples: [Float] = quiet + UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)) + quiet
         let start = Date()
         let frames = await Ear.shared.listen(to: samples, at: file.processingFormat.sampleRate)
         print("EAR '\(text)' = \(frames?.text ?? "nothing") in \(Date().timeIntervalSince(start)) s")

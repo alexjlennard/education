@@ -6,6 +6,7 @@ import CoreML
 actor Ear {
     static let shared = Ear()
     static let rate = 16_000.0
+    static let samplesPerFrame = 320
     /// Shorter sound is filled up to the next of these lengths: 2, 4 or 8 seconds.
     static let lengths = [32_000, 64_000, 128_000]
 
@@ -42,10 +43,13 @@ actor Ear {
         let power = samples.reduce(Float(0)) { $0 + ($1 - mean) * ($1 - mean) } / Float(samples.count)
         guard power > 0 else { return nil }
         let scale = 1 / power.squareRoot()
+        // The filling goes in front. With a long silence after a word, the
+        // model tends to forget the word's last sound.
+        let filling = length - samples.count
         input.withUnsafeMutableBufferPointer(ofType: Float.self) { buffer, _ in
             // Not quite silent, because the model was never given pure zeros.
             for i in 0..<length { buffer[i] = Float.random(in: -0.0015...0.0015) }
-            for (i, sample) in samples.enumerated() { buffer[i] = (sample - mean) * scale }
+            for (i, sample) in samples.enumerated() { buffer[filling + i] = (sample - mean) * scale }
         }
         var value = MLFeatureValue(multiArray: input)
         for part in parts {
@@ -55,10 +59,9 @@ actor Ear {
         }
         guard let output = value.multiArrayValue else { return nil }
         let all = MLShapedArray<Float>(output).scalars
-        // The model often settles on a last "t" or "k" a little after it was
-        // said, so the frames beyond the end of the sound count too.
         guard all.allSatisfy({ $0.isFinite }) else { return nil }
-        return PhoneFrames(logits: all)
+        let before = filling / Self.samplesPerFrame * PhoneFrames.phones.count
+        return PhoneFrames(logits: Array(all.dropFirst(before)))
     }
 
     /// Converts to the rate the model expects.
