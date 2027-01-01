@@ -59,7 +59,11 @@ final class MeadowUITests: XCTestCase {
                 pick(app.buttons["Right picture"])
             } else if element("Sound tiles").exists {
                 snap("06-slide-hint")
-                drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
+                // A slow simulator sometimes drops a whole drag, so slide again if no letter was touched.
+                for _ in 0..<3 {
+                    drag(element("Sound tiles"), CGVector(dx: 0.04, dy: 0.5), CGVector(dx: 0.96, dy: 0.5))
+                    if app.buttons["Hear the word"].isEnabled { break }
+                }
                 snap("07-blend-waiting")
                 // The first time, wait for the word to be said without the ear being tapped.
                 if heardAWord { app.buttons["Hear the word"].tap() }
