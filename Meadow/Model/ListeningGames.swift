@@ -14,6 +14,34 @@ struct ListeningGames: Decodable {
         case choose(Kind, prompt: String, target: String, options: [String])
     }
 
+    /// How much help she gets with "Which one starts with sss?".
+    enum FirstSoundHelp: String, Codable {
+        /// Two pictures, and the sound is said before each word.
+        case two
+        /// Three pictures, and the sound is said before each word.
+        case three
+        /// Three words in a row, then the sound.
+        case usual
+
+        var pictures: Int { self == .two ? 2 : 3 }
+        var saysSoundFirst: Bool { self != .usual }
+
+        /// Three right in a row is getting the hang of it. Two misses in the
+        /// last three is not. `tries` are the first tries since this began.
+        func next(after tries: [Bool]) -> FirstSoundHelp {
+            let recent = tries.suffix(3)
+            if recent.count == 3, !recent.contains(false) { return self == .two ? .three : .usual }
+            if recent.filter({ !$0 }).count >= 2 { return self == .usual ? .three : .two }
+            return self
+        }
+
+        /// Leaves out a wrong picture or more, if there should be fewer.
+        func trim(_ options: [String], keeping target: String) -> [String] {
+            let others = options.filter { $0 != target }.prefix(pictures - 1)
+            return options.filter { $0 == target || others.contains($0) }
+        }
+    }
+
     let beats: [Beats]
     let first: [FirstSound]
     let rhymes: [[String]]
@@ -34,7 +62,8 @@ struct ListeningGames: Decodable {
         return kinds.flatMap { kind -> [Step] in
             switch kind {
             case .beats: return beats.shuffled(using: &rng).prefix(2).map { .beats($0) }
-            case .first: return firstSounds(visit: visit, options: count, using: &rng)
+            // Always three here. How many she sees depends on how she is doing.
+            case .first: return firstSounds(visit: visit, options: 3, using: &rng)
             case .rhyme: return rhymeSteps(options: count, using: &rng)
             case .slow: return slowSteps(options: count, using: &rng)
             }

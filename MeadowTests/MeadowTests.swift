@@ -287,7 +287,7 @@ final class MeadowTests: XCTestCase {
             for _ in 0..<20 {
                 for case .choose(let kind, let prompt, let target, let options) in games.steps(for: visit, using: &rng) {
                     XCTAssertTrue(options.contains(target))
-                    XCTAssertEqual(options.count, visit < 3 ? 2 : 3)
+                    XCTAssertEqual(options.count, visit < 3 && kind != .first ? 2 : 3)
                     XCTAssertEqual(Set(options.map(ListeningGames.firstSound)).count, options.count)
                     guard kind == .rhyme else { continue }
                     let family = games.rhymes.first { $0.contains(prompt) }!
@@ -295,6 +295,32 @@ final class MeadowTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testFirstSoundHelpFollowsHowSheIsDoing() {
+        var progress = ReadingProgress()
+        func answer(_ tries: Bool...) { for t in tries { progress.recordListening(.first, firstTry: t) } }
+        XCTAssertEqual(progress.firstSoundHelp, .three)
+        answer(false, true)
+        XCTAssertEqual(progress.firstSoundHelp, .three, "One miss is fine")
+        answer(false)
+        XCTAssertEqual(progress.firstSoundHelp, .two)
+        answer(true, true)
+        XCTAssertEqual(progress.firstSoundHelp, .two)
+        answer(true)
+        XCTAssertEqual(progress.firstSoundHelp, .three)
+        answer(true, true, true)
+        XCTAssertEqual(progress.firstSoundHelp, .usual)
+        progress.recordListening(.rhyme, firstTry: false)
+        progress.recordListening(.rhyme, firstTry: false)
+        XCTAssertEqual(progress.firstSoundHelp, .usual, "Other games don't count")
+        answer(false, false)
+        XCTAssertEqual(progress.firstSoundHelp, .three, "The help comes back if she needs it")
+
+        let two = ListeningGames.FirstSoundHelp.two
+        XCTAssertEqual(two.trim(["dog", "map", "sun"], keeping: "sun"), ["dog", "sun"])
+        XCTAssertEqual(two.trim(["sun", "map", "dog"], keeping: "sun"), ["sun", "map"])
+        XCTAssertEqual(ListeningGames.FirstSoundHelp.three.trim(["dog", "map", "sun"], keeping: "sun"), ["dog", "map", "sun"])
     }
 
     func testListeningComesBeforeBlending() {

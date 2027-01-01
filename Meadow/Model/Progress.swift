@@ -44,6 +44,10 @@ struct ReadingProgress: Codable, Equatable {
     /// The last few first tries for each letter pattern and listening game.
     var tries: [String: [Bool]] = [:]
     var listening: [String: [Bool]] = [:]
+    /// How much help she gets with first sounds, and her first tries since it
+    /// last changed.
+    var firstSoundHelp = ListeningGames.FirstSoundHelp.three
+    var firstSoundTries: [Bool] = []
     /// Finished visits by day.
     var visits: [String: Int] = [:]
     var playDay = ""
@@ -79,6 +83,8 @@ struct ReadingProgress: Codable, Equatable {
         inHand = try saved.decodeIfPresent(String.self, forKey: .inHand)
         tries = try saved.decodeIfPresent([String: [Bool]].self, forKey: .tries) ?? tries
         listening = try saved.decodeIfPresent([String: [Bool]].self, forKey: .listening) ?? listening
+        firstSoundHelp = try saved.decodeIfPresent(ListeningGames.FirstSoundHelp.self, forKey: .firstSoundHelp) ?? firstSoundHelp
+        firstSoundTries = try saved.decodeIfPresent([Bool].self, forKey: .firstSoundTries) ?? firstSoundTries
         visits = try saved.decodeIfPresent([String: Int].self, forKey: .visits) ?? visits
         playDay = try saved.decodeIfPresent(String.self, forKey: .playDay) ?? playDay
         plays = try saved.decodeIfPresent([String: Int].self, forKey: .plays) ?? plays
@@ -175,6 +181,13 @@ struct ReadingProgress: Codable, Equatable {
 
     mutating func recordListening(_ game: ListeningGames.Kind, firstTry: Bool) {
         listening[game.rawValue] = Array(((listening[game.rawValue] ?? []) + [firstTry]).suffix(6))
+        guard game == .first else { return }
+        firstSoundTries = Array((firstSoundTries + [firstTry]).suffix(3))
+        let next = firstSoundHelp.next(after: firstSoundTries)
+        if next != firstSoundHelp {
+            firstSoundHelp = next
+            firstSoundTries = []
+        }
     }
 
     // MARK: Practice in the meadow

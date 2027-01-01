@@ -254,6 +254,27 @@ final class MeadowUITests: XCTestCase {
         }
     }
 
+    /// Two misses in a row, and the next question has two pictures.
+    func testFirstSoundsGetEasierWhenSheIsStuck() {
+        launch("-listened", "0")
+        app.buttons["Robin"].tap()
+        var counts: [Int] = []
+        for _ in 0..<8 where counts.count < 3 {
+            Thread.sleep(forTimeInterval: 0.6)
+            if app.buttons["Drum"].exists {
+                while !app.buttons["Next"].exists { pick(app.buttons["Drum"]) }
+            } else {
+                XCTAssertTrue(app.buttons["Right picture"].waitForExistence(timeout: 10))
+                counts.append(1 + app.buttons.matching(identifier: "Other picture").count)
+                if counts.count < 3 { pick(app.buttons.matching(identifier: "Other picture").firstMatch) } else { snap("81-two-pictures") }
+                pick(app.buttons["Right picture"])
+            }
+            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 25))
+            app.buttons["Next"].tap()
+        }
+        XCTAssertEqual(counts, [3, 3, 2])
+    }
+
     func testHelloThenListeningWithTheRobin() {
         launch("-listened", "0", "-ask")
         XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 25))

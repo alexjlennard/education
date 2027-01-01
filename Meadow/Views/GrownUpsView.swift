@@ -44,6 +44,7 @@ struct GrownUpsView: View {
                     ForEach([ListeningGames.Kind.first, .rhyme, .slow], id: \.self) { kind in
                         LabeledContent(title(of: kind), value: summary(progress.listening[kind.rawValue]))
                     }
+                    LabeledContent("Help with first sounds", value: helpNow(progress.firstSoundHelp))
                 }
                 Section("Reading") {
                     let week = progress.visitsThisWeek()
@@ -94,6 +95,14 @@ struct GrownUpsView: View {
             }
         }
         .padding(.vertical, 6)
+    }
+
+    private func helpNow(_ help: ListeningGames.FirstSoundHelp) -> String {
+        switch help {
+        case .two: return "Sound before each word, 2 pictures"
+        case .three: return "Sound before each word, 3 pictures"
+        case .usual: return "Not needed now"
+        }
     }
 
     private func title(of kind: ListeningGames.Kind) -> String {

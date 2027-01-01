@@ -20,7 +20,7 @@ With a free Apple ID the app stops opening after 7 days, and you press Run again
 
 ## How it teaches
 
-**Listening first.** Eight short visits with the robin come before and between the first lessons. They have no letters in them: she taps the beats in a word, picks the picture that starts with a sound, finds rhymes, and guesses a word said very slowly. She plays the slow words before she is asked to blend letters. Each visit adds a blossom to the robin's tree.
+**Listening first.** Eight short visits with the robin come before and between the first lessons. They have no letters in them: she taps the beats in a word, picks the picture that starts with a sound, finds rhymes, and guesses a word said very slowly. She plays the slow words before she is asked to blend letters. With "Which one starts with sss?" the app first says the sound before each word: sss, sun, sss, dog, sss, map. If she misses two of her last three, it shows two pictures instead of three. Three right in a row brings back the third picture, and three more in a row moves her on to hearing the words by themselves. Each visit adds a blossom to the robin's tree.
 
 **Then letters and words.** There are 20 lessons. Each grows one plant over two or three short visits:
 

@@ -76,11 +76,14 @@ struct ListeningView: View {
     @EnvironmentObject private var log: LearningLog
     @EnvironmentObject private var store: ProgressStore
     @State private var steps: [ListeningGames.Step]
+    /// Only changes between questions, never while she is answering one.
+    @State private var help: ListeningGames.FirstSoundHelp
     @State private var index = 0
     @State private var ready = false
 
-    init(visit: Int, close: @escaping () -> Void) {
+    init(visit: Int, help: ListeningGames.FirstSoundHelp, close: @escaping () -> Void) {
         self.visit = visit
+        _help = State(initialValue: help)
         self.close = close
         var rng = SystemRandomNumberGenerator()
         _steps = State(initialValue: ListeningGames.shared.steps(for: visit, using: &rng))
@@ -99,7 +102,9 @@ struct ListeningView: View {
                             }
                             .onAppear { log.show("beats", word: beats.word) }
                         case .choose(let kind, let prompt, let target, let options):
-                            ChoosePictureView(kind: kind, prompt: prompt, target: target, options: options, width: size.width) {
+                            ChoosePictureView(kind: kind, prompt: prompt, target: target,
+                                              options: kind == .first ? help.trim(options, keeping: target) : options,
+                                              saysSoundFirst: kind == .first && help.saysSoundFirst, width: size.width) {
                                 store.progress.recordListening(kind, firstTry: $0)
                                 log.finishStep()
                                 ready = true
@@ -121,6 +126,7 @@ struct ListeningView: View {
 
     private func advance() {
         ready = false
+        help = store.progress.firstSoundHelp
         index += 1
         if index == steps.count { store.progress.finishListening(visit, on: ReadingProgress.day()) }
     }
@@ -185,6 +191,8 @@ struct ChoosePictureView: View {
     let prompt: String
     let target: String
     let options: [String]
+    /// While she is learning first sounds: "sss, sun. sss, dog. sss, map."
+    var saysSoundFirst = false
     let width: CGFloat
     /// Called once, with whether her first try was right.
     let answer: (Bool) -> Void
@@ -202,7 +210,7 @@ struct ChoosePictureView: View {
         VStack(spacing: 44 * k) {
             Button {
                 log.replay()
-                voice.say(asked ? question : names + question)
+                voice.say(asked && !saysSoundFirst ? question : names + question)
             } label: {
                 if kind == .rhyme {
                     PictureCard(picture: ListeningGames.picture(for: prompt), size: 150 * k, fill: Palette.sky)
@@ -227,7 +235,7 @@ struct ChoosePictureView: View {
                     .accessibilityIdentifier(option == target ? "Right picture" : "Other picture")
                 }
             }
-            .waits(for: $asked, dims: false)
+            .waits(for: $asked, dims: false, atMost: saysSoundFirst ? 20 : 15)
         }
         .animation(.easeInOut(duration: 0.3), value: named)
         .animation(.easeInOut(duration: 0.4), value: tried)
@@ -238,8 +246,9 @@ struct ChoosePictureView: View {
 
     /// Each picture lights up as it is named, so she knows what it is.
     private var names: [Voice.Part] {
-        options.flatMap { option -> [Voice.Part] in
-            [.then { named = option }, .text(option), .pause(0.35)]
+        options.filter { !tried.contains($0) }.flatMap { option -> [Voice.Part] in
+            let sound: [Voice.Part] = saysSoundFirst ? [.sound(prompt), .pause(0.3)] : []
+            return [.then { named = option }] + sound + [.text(option), .pause(saysSoundFirst ? 0.6 : 0.35)]
         } + [.then { named = nil }, .pause(0.3)]
     }
 
@@ -266,7 +275,7 @@ struct ChoosePictureView: View {
             asked = false
             let why: [Voice.Part] = kind == .first
                 ? [.text(option), .line(.startsWith), .sound(ListeningGames.firstSound(option))] : [.text(option)]
-            voice.say(why + [.pause(0.6)] + question)
+            voice.say(why + [.pause(0.6)] + (saysSoundFirst ? names : []) + question)
             return
         }
         found = true

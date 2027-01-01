@@ -155,7 +155,7 @@ struct RootView: View {
     @ViewBuilder
     private func activityView(_ activity: Activity, close: @escaping () -> Void) -> some View {
         switch activity {
-        case .listening(let visit): ListeningView(visit: visit, close: close)
+        case .listening(let visit): ListeningView(visit: visit, help: store.progress.firstSoundHelp, close: close)
         case .name: NameView(letters: NameLetter.letters(in: store.progress.name), close: close)
         case .pond: PondView(progress: store.progress, close: close)
         case .hunt: HuntView(progress: store.progress, close: close)

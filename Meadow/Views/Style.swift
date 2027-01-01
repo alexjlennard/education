@@ -144,12 +144,12 @@ struct Drift: ViewModifier {
 extension View {
     /// Choices wait, a little paler, until the question has been asked. If the
     /// voice is cut off, by a phone call for example, they open after a while.
-    func waits(for asked: Binding<Bool>, dims: Bool = true) -> some View {
+    func waits(for asked: Binding<Bool>, dims: Bool = true, atMost limit: Double = 15) -> some View {
         disabled(!asked.wrappedValue)
             .opacity(asked.wrappedValue || !dims ? 1 : 0.5)
             .animation(.easeInOut(duration: 0.4), value: asked.wrappedValue)
             .task(id: asked.wrappedValue) {
-                guard !asked.wrappedValue, (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+                guard !asked.wrappedValue, (try? await Task.sleep(for: .seconds(limit))) != nil else { return }
                 asked.wrappedValue = true
             }
             .background(AskedNote(asked: asked.wrappedValue))
